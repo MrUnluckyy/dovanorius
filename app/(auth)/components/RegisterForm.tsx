@@ -6,7 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { FaGoogle } from "react-icons/fa6";
+import { FaApple, FaGoogle } from "react-icons/fa6";
+import { appleWebEnabled, oauthSignIn } from "@/lib/oauthSignIn";
 
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -108,18 +109,22 @@ export function RegisterForm() {
         className="btn btn-primary"
         type="button"
         disabled={isSubmitting}
-        onClick={() =>
-          supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: `${process.env.NEXT_PUBLIC_WEB_URL}/api/auth/callback`,
-            },
-          })
-        }
+        onClick={() => oauthSignIn("google")}
       >
         <FaGoogle />
         {t("registerWithGoogle")}
       </button>
+      {appleWebEnabled && (
+        <button
+          className="btn btn-neutral mt-2"
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => oauthSignIn("apple")}
+        >
+          <FaApple />
+          {t("registerWithApple")}
+        </button>
+      )}
 
       <div className="divider label">{t("or")}</div>
 

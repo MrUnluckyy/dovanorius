@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { FaGoogle } from "react-icons/fa6";
+import { FaApple, FaGoogle } from "react-icons/fa6";
+import { appleWebEnabled, oauthSignIn } from "@/lib/oauthSignIn";
 import { LuX } from "react-icons/lu";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
@@ -90,15 +91,8 @@ export default function GuestSeatCard({
     setEditing(false);
   };
 
-  const continueWithGoogle = () =>
-    supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_WEB_URL}/api/auth/callback?next=${encodeURIComponent(
-          `/renginiai/${slug}`
-        )}`,
-      },
-    });
+  const continueWithGoogle = () => oauthSignIn("google", `/renginiai/${slug}`);
+  const continueWithApple = () => oauthSignIn("apple", `/renginiai/${slug}`);
 
   return (
     <div className="relative rounded-[20px] bg-(--nr-tile) px-5 py-4">
@@ -176,6 +170,16 @@ export default function GuestSeatCard({
           <FaGoogle aria-hidden />
           {t("guestCardGoogle")}
         </button>
+        {appleWebEnabled && (
+          <button
+            type="button"
+            onClick={continueWithApple}
+            className="nr-btn nr-btn-dark nr-btn-sm gap-2"
+          >
+            <FaApple aria-hidden />
+            {t("guestCardApple")}
+          </button>
+        )}
         <Link
           href={isAnon ? "/registracija" : "/naujas-slaptazodis"}
           className="nr-btn nr-btn-outline nr-btn-sm"

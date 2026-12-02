@@ -12,7 +12,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { FaGoogle } from "react-icons/fa6";
+import { FaApple, FaGoogle } from "react-icons/fa6";
+import { appleWebEnabled, oauthSignIn, type OAuthProvider } from "@/lib/oauthSignIn";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -137,37 +138,35 @@ export function LoginForm() {
   return (
     <>
       <h2 className="text-2xl font-semibold mb-8">{t("loginTitle")}</h2>
-      <button
-        className="btn btn-primary"
-        type="button"
-        disabled={busy}
-        data-busy={oauthLoading || undefined}
-        onClick={async () => {
-          setOauthLoading(true);
-          setLoginError(null);
-          const { error } = await supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: `${process.env.NEXT_PUBLIC_WEB_URL}/api/auth/callback?next=${encodeURIComponent(next)}`,
-            },
-          });
-          // On success the browser is already leaving, so the button stays
-          // disabled on purpose. Only a failure hands it back.
-          if (error) {
-            console.error("Google sign-in failed:", error);
-            reportError({
-              area: "auth",
-              reason: "oauth_failed",
-              detail: { message: error.message },
-            });
-            setLoginError(t("errorGeneric"));
-            setOauthLoading(false);
-          }
-        }}
-      >
-        <FaGoogle />
-        {t("signInWithGoogle")}
-      </button>
+      {(["google", ...(appleWebEnabled ? ["apple" as const] : [])] as OAuthProvider[]).map((provider) => (
+        <button
+          key={provider}
+          className={`btn ${provider === "apple" ? "btn-neutral mt-2" : "btn-primary"}`}
+          type="button"
+          disabled={busy}
+          data-busy={oauthLoading || undefined}
+          onClick={async () => {
+            setOauthLoading(true);
+            setLoginError(null);
+            const { error } = await oauthSignIn(provider, next);
+            // On success the browser is already leaving, so the button stays
+            // disabled on purpose. Only a failure hands it back.
+            if (error) {
+              console.error(`${provider} sign-in failed:`, error);
+              reportError({
+                area: "auth",
+                reason: "oauth_failed",
+                detail: { provider, message: error.message },
+              });
+              setLoginError(t("errorGeneric"));
+              setOauthLoading(false);
+            }
+          }}
+        >
+          {provider === "apple" ? <FaApple /> : <FaGoogle />}
+          {t(provider === "apple" ? "signInWithApple" : "signInWithGoogle")}
+        </button>
+      ))}
       <div className="divider">{t("or")}</div>
       <form onSubmit={onSubmit} className="space-y-3">
         <fieldset className="fieldset">
