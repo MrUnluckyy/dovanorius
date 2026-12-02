@@ -569,6 +569,10 @@
     "wishNoteBodyWithList": "Parašyk kelis žodžius šiam renginiui — dydį, ko jau turi, ko tikrai nereikia. Tavo norų lentą dovanotojas matys atskirai.",
     "wishNoteFromRecipient": "Ko jis norėtų",
     "wishNoteNothingYet": "Šis dalyvis dar nenurodė, ko norėtų.",
+    "askWishesBtn": "Paprašyti norų",
+    "askWishesHint": "Gaus pranešimą ir laišką. Tavo vardas neatskleidžiamas.",
+    "askWishesSent": "Paprašėme norų. Kai juos pridės, pamatysi čia.",
+    "askWishesError": "Nepavyko išsiųsti. Pabandyk dar kartą.",
     "wishNotePlaceholder": "pvz. mėgstu knygas ir arbatą, dydis M, jokių žvakių",
     "wishNoteSave": "Išsaugoti",
     "wishNoteSaveFailed": "Nepavyko išsaugoti. Bandyk dar kartą.",
@@ -1249,7 +1253,10 @@
     "checkInBody": "Rezervavai <item></item>. Jei vis dar planuoji ją padovanoti, daryti nieko nereikia.",
     "drawnTitle": "Burtai ištraukti",
     "drawnBody": "<event></event>: jau žinoma, kam dovanosi.",
-    "ctaSeeMyDraw": "Kam dovanoju?"
+    "ctaSeeMyDraw": "Kam dovanoju?",
+    "wishRequestTitle": "Kalėdų senelis laukia tavo norų",
+    "wishRequestBody": "<event></event>: tas, kuris tave ištraukė, dar nežino, ko norėtum.",
+    "ctaAddWishes": "Pridėti norų"
   },
   "Account": {
     "title": "Paskyros nustatymai",

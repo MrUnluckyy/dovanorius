@@ -8,6 +8,7 @@ import { createClient } from "@/utils/supabase/client";
 import { IdeasNudge } from "@/components/discover/IdeasNudge";
 import { bandForBudget, browseHref } from "@/app/idejos/_components/filters";
 import { AvatarImg } from "@/components/AvatarImg";
+import { AskForWishes } from "./AskForWishes";
 
 type Stage = "idle" | "rolling" | "reveal";
 
@@ -149,9 +150,12 @@ export default function RevealCard({
         )}
 
         {stage === "reveal" && showWishlist && !wants && !hasWishlist && (
-          <p className="mt-5 text-[14px] leading-relaxed text-(--nr-muted)">
-            {t("wishNoteNothingYet")}
-          </p>
+          <>
+            <p className="mt-5 text-[14px] leading-relaxed text-(--nr-muted)">
+              {t("wishNoteNothingYet")}
+            </p>
+            <AskForWishes eventId={eventId} />
+          </>
         )}
 
         <div className="card-actions mt-6">

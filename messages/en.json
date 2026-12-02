@@ -569,6 +569,10 @@
     "wishNoteBodyWithList": "A few words for this event — your size, what you already have, what you don't need. Your wish list is shown separately.",
     "wishNoteFromRecipient": "What they'd like",
     "wishNoteNothingYet": "They haven't said what they'd like yet.",
+    "askWishesBtn": "Ask for wishes",
+    "askWishesHint": "They get a notification and an email. Your name stays secret.",
+    "askWishesSent": "We asked for wishes. Once they add some, you'll see them here.",
+    "askWishesError": "Couldn't send. Please try again.",
     "wishNotePlaceholder": "e.g. I like books and tea, size M, no candles",
     "wishNoteSave": "Save",
     "wishNoteSaveFailed": "Couldn't save. Try again.",
@@ -1249,7 +1253,10 @@
     "checkInBody": "You reserved <item></item>. If you still plan to give it, there's nothing to do.",
     "drawnTitle": "Names drawn",
     "drawnBody": "<event></event>: your person is ready.",
-    "ctaSeeMyDraw": "See who I got"
+    "ctaSeeMyDraw": "See who I got",
+    "wishRequestTitle": "Your Secret Santa is waiting",
+    "wishRequestBody": "<event></event>: whoever drew you doesn't know what you'd like yet.",
+    "ctaAddWishes": "Add wishes"
   },
   "Account": {
     "title": "Account settings",

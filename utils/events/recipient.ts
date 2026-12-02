@@ -8,6 +8,8 @@ export type Recipient = {
   wants: string | null;
   /** Whether there is actually a wish list behind the "view wish list" link. */
   hasWishlist: boolean;
+  /** Wishes the viewer can see (public boards + boards shared with them). */
+  wishCount: number;
 };
 
 /**
@@ -36,11 +38,15 @@ export async function fetchRecipient(
       .eq("event_id", eventId)
       .eq("user_id", receiverId)
       .maybeSingle(),
+    // Wishes the VIEWER can see (RLS: public boards + boards shared with
+    // them). Counting public boards lit "view wish list" for an empty
+    // "Mano norai".
     sb
-      .from("boards")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_id", receiverId)
-      .eq("is_public", true),
+      .from("items")
+      .select("id, boards!inner(owner_id)", { count: "exact", head: true })
+      .eq("boards.owner_id", receiverId)
+      .is("archived_at", null)
+      .in("status", ["wanted", "reserved"]),
   ]);
 
   if (!profile) return null;
@@ -51,5 +57,6 @@ export async function fetchRecipient(
     avatar_url: (profile.avatar_url as string) ?? null,
     wants: (member?.wants as string) ?? null,
     hasWishlist: (count ?? 0) > 0,
+    wishCount: count ?? 0,
   };
 }
