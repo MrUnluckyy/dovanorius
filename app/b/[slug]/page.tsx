@@ -71,9 +71,13 @@ export default async function SharedBoardView({
   const { data: board, error: bErr } = await supabase
     .from("boards")
     .select("id, name, owner_id, is_public, created_at, slug, description")
+    // No is_public filter: RLS (boards_select_owner_member_or_public) already
+    // returns public boards, the owner's and boards the viewer is a member of,
+    // and nothing for anyone else (-> 404). Filtering on is_public 404'd a
+    // collaborator opening a private board shared with them (2026-12-02,
+    // Erikas on Rugilė's board, linked from her profile).
     .eq("slug", slug)
-    .eq("is_public", true)
-    .single();
+    .maybeSingle();
 
   if (!board || bErr) {
     notFound();
