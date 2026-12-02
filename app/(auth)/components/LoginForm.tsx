@@ -141,7 +141,9 @@ export function LoginForm() {
       {(["google", ...(appleWebEnabled ? ["apple" as const] : [])] as OAuthProvider[]).map((provider) => (
         <button
           key={provider}
-          className={`btn ${provider === "apple" ? "btn-neutral mt-2" : "btn-primary"}`}
+          // Apple's guidelines: a black button with white text. The theme's
+          // "neutral" is a warm grey that read as disabled.
+          className={`btn ${provider === "apple" ? "mt-2 border-none bg-(--nr-ink) text-white hover:bg-black" : "btn-primary"}`}
           type="button"
           disabled={busy}
           data-busy={oauthLoading || undefined}
