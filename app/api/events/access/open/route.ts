@@ -9,8 +9,13 @@ import { hashAccessToken } from "@/lib/events/guestAccess";
  * Supabase has no way to resume an anonymous user elsewhere: a session can only
  * be minted for a user with an address. So the address, just proven by this
  * click, goes on the same uid. Supabase then counts them as permanent, and
- * handle_new_user publishes a profile and a board, which somebody who declined
- * an account never asked for, so those are put back to private.
+ * handle_new_user gives them a profile and a "Mano norai" board.
+ *
+ * Both stay PUBLIC, like any account. They used to be set private here, and
+ * that broke Secret Santa: whoever drew a guest-turned-account opened their
+ * profile and found nothing (2026-12-02, "Kalėdinis": Roberta built a second
+ * board and shared it by hand). It also ran on every later access link and
+ * re-hid boards the person had since made public on purpose.
  */
 async function attachAddress(userId: string, email: string) {
   const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
@@ -19,12 +24,6 @@ async function attachAddress(userId: string, email: string) {
     user_metadata: { guest_link: true },
   });
   if (error) throw error;
-
-  await supabaseAdmin.from("profiles").update({ public: false }).eq("id", userId);
-  await supabaseAdmin
-    .from("boards")
-    .update({ is_public: false })
-    .eq("owner_id", userId);
 }
 
 /**
