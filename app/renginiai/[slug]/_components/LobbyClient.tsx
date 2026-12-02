@@ -35,6 +35,7 @@ import ManagedReveals from "./ManagedReveals";
 import { useManagedMembers } from "./useManagedMembers";
 import { useEventLive } from "./useEventLive";
 import { EventLobbySkeleton } from "@/components/loaders/EventLobbySkeleton";
+import { OpenInAppNotice } from "@/components/events/OpenInAppNotice";
 
 export default function LobbyClient({
   slug,
@@ -253,6 +254,7 @@ export default function LobbyClient({
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-6 pb-20 md:py-10">
+      <OpenInAppNotice className="mb-4" />
       <LobbyHeader
         ev={event}
         joinedCount={joinedCount}

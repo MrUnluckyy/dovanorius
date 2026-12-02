@@ -18,6 +18,7 @@ import {
 import { reportError } from "@/lib/report";
 import { rememberSignupContext } from "@/lib/analytics";
 import type { SsJoinInfo } from "@/types/secret-santa";
+import { OpenInAppNotice } from "@/components/events/OpenInAppNotice";
 
 type AcceptResult = {
   ok?: boolean;
@@ -171,6 +172,7 @@ export function JoinEventClient({
   return (
     <main className="min-h-screen bg-(--nr-cream) px-4 py-10 md:py-16">
       <div className="mx-auto w-full max-w-[440px]">
+        <OpenInAppNotice className="mb-4" />
         {/* The event introduces itself before it asks for anything. */}
         <section className="nr-card overflow-hidden">
           <div
