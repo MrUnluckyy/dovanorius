@@ -116,7 +116,7 @@ export function RegisterForm() {
       </button>
       {appleWebEnabled && (
         <button
-          className="btn btn-neutral mt-2"
+          className="btn mt-2 border-none bg-(--nr-ink) text-white hover:bg-black"
           type="button"
           disabled={isSubmitting}
           onClick={() => oauthSignIn("apple")}
