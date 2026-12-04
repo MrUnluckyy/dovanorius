@@ -7,15 +7,18 @@ import { createSession, listHostedSessions } from "@/lib/party/admin";
 import { usePartyT } from "@/lib/party/i18n";
 import type { SessionRow } from "@/lib/party/types";
 import { SKIN_LIST, type SkinId } from "@/lib/party/theme";
+import { PACKS, type PackId } from "@/lib/party/samples";
 
-/** Create a game night: from the sample program, a previous night, or empty. Account users only. */
+/** Create a game night: from a ready-made pack, a previous night, or empty. Account users only. */
 export function CreateNight({ defaultTitle }: { defaultTitle: string }) {
   const d = usePartyT();
   const locale = useLocale();
   const router = useRouter();
   const [title, setTitle] = useState(defaultTitle);
   const [source, setSource] = useState<string>("sample");
+  const [pack, setPack] = useState<PackId>("nineties");
   const [skin, setSkin] = useState<SkinId>("nineties");
+  const lang = locale === "en" ? "en" : "lt";
   const [previous, setPrevious] = useState<SessionRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -33,9 +36,9 @@ export function CreateNight({ defaultTitle }: { defaultTitle: string }) {
       try {
         const s = await createSession({
           title: title.trim() || defaultTitle,
-          lang: locale === "en" ? "en" : "lt",
+          lang,
           skin,
-          sample: source === "sample",
+          pack: source === "sample" ? pack : undefined,
           copyFrom: copying ? source : undefined,
         });
         router.push(`/zaidimai/${s.code}/redaguoti`);
@@ -60,6 +63,17 @@ export function CreateNight({ defaultTitle }: { defaultTitle: string }) {
       </fieldset>
       <div className="flex flex-col gap-2 text-[15px]">
         <label className="flex items-center gap-2"><input type="radio" className="radio radio-sm" checked={source === "sample"} onChange={() => setSource("sample")} /> {d.withSample}</label>
+        {source === "sample" && (
+          <fieldset className="flex flex-wrap gap-2 pl-6">
+            <legend className="sr-only">{d.withSample}</legend>
+            {PACKS.map((p) => (
+              <label key={p.id} className={`nr-badge cursor-pointer ${pack === p.id ? "nr-badge-solid" : "nr-badge-outline"}`}>
+                <input type="radio" name="pack" className="sr-only" checked={pack === p.id} onChange={() => { setPack(p.id); setSkin(p.skin); }} />
+                <span aria-hidden>{p.emoji}</span> {p.label[lang]}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {previous.length > 0 && (
           <label className="flex flex-wrap items-center gap-2">
             <input type="radio" className="radio radio-sm" checked={copying} onChange={() => setSource(previous[0].id)} /> {d.copyFrom}

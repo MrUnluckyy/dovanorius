@@ -1,7 +1,7 @@
 "use client";
 
 import { sb } from "@/lib/party/supabase";
-import { samplePack, type Lang, type SampleRound } from "@/lib/party/samples";
+import { packRounds, type Lang, type PackId, type SampleRound } from "@/lib/party/samples";
 import type { SessionRow, GameKind, Item, ItemContent, ItemSecret, Round, RoundConfig } from "@/lib/party/types";
 
 function check<T>(r: { data: T; error: unknown }): T {
@@ -25,7 +25,7 @@ async function insertRounds(sessionId: string, rounds: SampleRound[], startIdx =
   }
 }
 
-export async function createSession(opts: { title: string; lang: Lang; skin: string; sample: boolean; copyFrom?: string }): Promise<SessionRow> {
+export async function createSession(opts: { title: string; lang: Lang; skin: string; pack?: PackId; copyFrom?: string }): Promise<SessionRow> {
   const src = opts.copyFrom
     ? (check(await sb().from("party_sessions").select("*").eq("id", opts.copyFrom).single()) as SessionRow)
     : null;
@@ -44,8 +44,8 @@ export async function createSession(opts: { title: string; lang: Lang; skin: str
       game: r.round.game, title: r.round.title, config: r.round.config,
       items: r.items.map((i) => ({ content: i.content, secret: stripRuntime(i.secret) })),
     })));
-  } else if (opts.sample) {
-    await insertRounds(s.id, samplePack(opts.lang, opts.skin));
+  } else if (opts.pack) {
+    await insertRounds(s.id, packRounds(opts.lang, opts.pack));
   }
   return s;
 }
