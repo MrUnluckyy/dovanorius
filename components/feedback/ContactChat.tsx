@@ -35,7 +35,9 @@ function hiddenOn(path: string): boolean {
     path.startsWith("/admin") ||
     path.startsWith("/partner") ||
     path.startsWith("/auth/confirm") ||
-    path.startsWith("/studio")
+    path.startsWith("/studio") ||
+    // a live game night: it would sit on top of answer buttons and the TV show
+    path.startsWith("/zaidimai/")
   );
 }
 

@@ -4,6 +4,9 @@ import { LEGACY_ROUTES } from "./lib/legacyRoutes";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Dev only: phones on the same Wi-Fi reach the dev server by LAN IP to test
+  // game nights (pnpm dev:lan). Production is unaffected.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
   images: {
     remotePatterns: [
       // Our own uploads (avatars, covers, wish images).

@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
+import { usePartyT } from "@/lib/party/i18n";
+import { mockLive, PREVIEW_GAMES, PREVIEW_PHASES } from "@/lib/party/preview";
+import { SKIN_LIST, SKINS, type SkinId } from "@/lib/party/theme";
+import type { GameKind, Phase } from "@/lib/party/types";
+import { TvView } from "@/components/party/TvView";
+import { PhoneView } from "@/components/party/PhoneView";
+
+export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean }) {
+  const d = usePartyT();
+  const lang = useLocale() === "en" ? "en" : "lt";
+  const router = useRouter();
+  const skin = (props.skin && props.skin in SKINS ? props.skin : "nineties") as SkinId;
+  const game = (PREVIEW_GAMES.includes(props.game as GameKind) ? props.game : "quiz") as GameKind;
+  const phase = (PREVIEW_PHASES.includes(props.phase as Phase) ? props.phase : "answer") as Phase;
+  const view = props.view === "phone" ? "phone" : "tv";
+  // browser-only: the fake timer is relative to "now", which differs between server and client
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); }, []);
+  const live = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now }) : null), [skin, game, phase, lang, now]);
+
+  const set = (k: string, v: string) => {
+    const q = new URLSearchParams({ skin, game, phase, view, [k]: v });
+    router.replace(`/zaidimai/perziura?${q}`);
+  };
+
+  if (!live) return null;
+  const screen = view === "tv"
+    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" />
+    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}><PhoneView live={live} d={d} userId="u1" code="KALED" /></div>;
+  if (props.bare) return screen;
+
+  return (
+    <div className="min-h-screen bg-neutral-200">
+      <div className="sticky top-0 z-[60] flex flex-wrap items-center gap-2 bg-white px-4 py-2 text-sm shadow">
+        <Select label="Skin" value={skin} options={SKIN_LIST.map((s) => [s.id, s.label[lang]])} onChange={(v) => set("skin", v)} />
+        <Select label="View" value={view} options={[["tv", "TV"], ["phone", "Phone"]]} onChange={(v) => set("view", v)} />
+        <Select label="Game" value={game} options={PREVIEW_GAMES.map((g) => [g, d.games[g].name])} onChange={(v) => set("game", v)} />
+        <Select label="Phase" value={phase} options={PREVIEW_PHASES.map((p) => [p, p])} onChange={(v) => set("phase", v)} />
+      </div>
+      <div className={view === "phone" ? "py-6" : ""}>{screen}</div>
+    </div>
+  );
+}
+
+function Select({ label, value, options, onChange }: { label: string; value: string; options: string[][]; onChange: (v: string) => void }) {
+  return (
+    <label className="flex items-center gap-1">
+      {label}
+      <select className="rounded border px-2 py-1" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    </label>
+  );
+}
