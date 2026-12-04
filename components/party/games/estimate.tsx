@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import { errorText } from "@/lib/party/i18n";
+import { Avatar, Fit } from "@/components/party/ui";
+import { AnsweredBar, Chip, MyPoints, Waiting, submit, usePlayerMap, type GameProps } from "./common";
+
+const fmt = (n: number) => n.toLocaleString("lt-LT");
+
+export function EstimatePhone({ live, d, me }: GameProps) {
+  const item = live.item;
+  const ev = live.event;
+  const prev = live.mine.find((s) => s.phase === "answer")?.payload.value as number | undefined;
+  const [value, setValue] = useState("");
+  const [sent, setSent] = useState<number | undefined>();
+  const [err, setErr] = useState("");
+  if (!item || !ev) return null;
+  if (ev.phase === "reveal") {
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <div className="text-pg-muted">{d.truth}</div>
+        <div className="text-5xl font-bold">{fmt(Number(ev.state.reveal?.answer))} {item.content.unit}</div>
+        <MyPoints live={live} d={d} me={me} />
+      </div>
+    );
+  }
+  const done = sent ?? prev;
+  if (done !== undefined) {
+    return <div className="flex flex-col items-center gap-3"><div className="text-5xl font-bold">{fmt(done)} {item.content.unit}</div><Waiting text={d.waitingOthers} /></div>;
+  }
+  return (
+    <form className="flex w-full flex-col gap-4" onSubmit={async (e) => {
+      e.preventDefault();
+      const n = Number(value.replace(/\s/g, "").replace(",", "."));
+      if (!Number.isFinite(n)) return;
+      setSent(n);
+      try { await submit(item.id, "answer", { value: n }); } catch (x) { setSent(undefined); setErr(errorText(d, x)); }
+    }}>
+      <p className="text-xl font-semibold">{item.content.question}</p>
+      <label className="pg-label">{d.yourGuess}{item.content.unit ? ` (${item.content.unit})` : ""}</label>
+      <input className="pg-input text-center text-3xl" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+      <button className="pg-btn" disabled={!value.trim()}>{d.submit}</button>
+      {err && <p className="text-pg-bad">{err}</p>}
+    </form>
+  );
+}
+
+export function EstimateTv({ live, d }: GameProps) {
+  const item = live.item;
+  const ev = live.event;
+  const byId = usePlayerMap(live.players);
+  if (!item || !ev) return null;
+  const reveal = ev.phase === "reveal" ? ev.state.reveal : undefined;
+  const guesses = reveal?.guesses ?? [];
+  const truth = Number(reveal?.answer);
+  const values = [truth, ...guesses.map((g) => g.value)].filter(Number.isFinite);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const pos = (v: number) => (hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
+  return (
+    <div className="flex w-full max-w-6xl flex-col items-center gap-10">
+      <Fit as="h2" max={64} min={28} maxHeight={230} className="w-full text-center font-bold leading-tight">{item.content.question}</Fit>
+      {!reveal && <AnsweredBar live={live} d={d} />}
+      {reveal && (
+        <>
+          <div className="pg-pop text-7xl font-bold text-pg-accent2">{fmt(truth)} <span className="text-4xl">{item.content.unit}</span></div>
+          <div className="relative mx-10 mt-16 h-2 w-full rounded-full bg-white/20">
+            <div className="absolute -top-6 h-14 w-1 bg-pg-accent2" style={{ left: `${pos(truth)}%` }} />
+            {guesses.map((g, i) => (
+              <div key={g.user_id} className="pg-rise absolute -translate-x-1/2" style={{ left: `${pos(g.value)}%`, top: i % 2 ? 18 : -72, animationDelay: `${i * 120}ms` }}>
+                <Avatar kind={byId.get(g.user_id)?.avatar_kind ?? "emoji"} value={byId.get(g.user_id)?.avatar ?? "?"} size={48} />
+              </div>
+            ))}
+          </div>
+          <ol className="mt-12 grid w-full grid-cols-2 gap-3">
+            {guesses.slice(0, 8).map((g, i) => (
+              <li key={g.user_id} className="pg-card flex items-center gap-3 px-4 py-3 text-2xl">
+                <span className="w-8 font-bold">{i + 1}.</span><Chip p={byId.get(g.user_id)} size={40} />
+                <span className="ml-auto tabular-nums">{fmt(g.value)}</span>
+                <span className="w-24 text-right text-lg text-pg-good">+{reveal.points[g.user_id] ?? 0}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}

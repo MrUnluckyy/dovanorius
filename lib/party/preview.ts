@@ -1,0 +1,105 @@
+import type { Live } from "@/lib/party/live";
+import { SKINS, type SkinId } from "@/lib/party/theme";
+import { samplePack } from "@/lib/party/samples";
+import { buildBluffOptions, score, DEFAULT_SECONDS } from "@/lib/party/engine/scoring";
+import type { GameKind, Item, LeaderRow, PartyPlayer, Phase, Round, SessionRow, Submission } from "@/lib/party/types";
+
+/**
+ * A believable game state for any skin × game × phase, without a database:
+ * fake players and answers, reveal computed by the real scoring code.
+ * Used by /zaidimai/perziura (design review, theme preview).
+ */
+export const PREVIEW_GAMES: GameKind[] = ["quiz", "song", "most_likely", "bluff", "draw", "race", "estimate", "photo", "emoji"];
+export const PREVIEW_PHASES: Phase[] = ["lobby", "intro", "answer", "vote", "reveal", "scores", "podium"];
+
+const NAMES = ["Ona", "Jonas", "Rūta", "Mantas", "Eglė", "Tomas", "Gabija", "Lukas"];
+
+function photo(color: string, label: string) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='400' height='400' fill='${color}'/><text x='200' y='225' font-size='120' text-anchor='middle'>${label}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lang: "lt" | "en"; now: number }): Live {
+  const { skin, game, phase, lang, now } = opts;
+  const at = (s: number) => new Date(now - 20_000 + s * 1000).toISOString();
+  const players: PartyPlayer[] = NAMES.slice(0, 7).map((name, i) => ({
+    session_id: "preview", user_id: `u${i + 1}`, display_name: name, avatar_kind: "emoji",
+    avatar: SKINS[skin].avatars[i * 3 % SKINS[skin].avatars.length], kicked: false, joined_at: at(i),
+  }));
+  const ids = players.map((p) => p.user_id);
+
+  const pack = samplePack(lang, skin);
+  const roundsData = PREVIEW_GAMES.map((g) => pack.find((r) => r.game === g) ?? samplePack(lang, "noriuto").find((r) => r.game === g)!);
+  const rounds: Round[] = roundsData.map((r, idx) => ({ id: `r${idx}`, session_id: "preview", idx, game: r.game, title: r.title, config: r.config ?? {} }));
+  const round = rounds[PREVIEW_GAMES.indexOf(game)];
+  const sample = roundsData[round.idx].items[0];
+  const item: Item = { id: "i0", round_id: round.id, idx: 0, content: sample.content };
+  const secret = sample.secret ?? {};
+
+  // fake answers that make a good reveal
+  const sub = (user_id: string, payload: Record<string, unknown>, s: number, extra: Partial<Submission> = {}): Submission =>
+    ({ id: Math.round(s * 100), session_id: "preview", item_id: "i0", user_id, phase: "answer", attempt: 1, payload, is_correct: null, created_at: at(s), ...extra });
+  let answers: Submission[] = [];
+  let votes: Submission[] = [];
+  const state: SessionRow["state"] = {};
+  switch (game) {
+    case "song":
+    case "quiz": answers = ids.slice(0, 6).map((u, i) => sub(u, { choice: [secret.correct ?? 0, 1, secret.correct ?? 0, 2, secret.correct ?? 0, 3][i] }, 3 + i * 2)); break;
+    case "most_likely": answers = ids.map((u, i) => sub(u, { user_id: i === 2 ? ids[4] : i % 3 === 1 ? ids[4] : ids[2] }, 2 + i)); break;
+    case "bluff": {
+      const fakes = [lang === "lt" ? "kojines" : "socks", lang === "lt" ? "slides" : "skis", lang === "lt" ? "pyragus" : "cakes"];
+      answers = ids.slice(0, 3).map((u, i) => sub(u, { text: fakes[i] }, 4 + i));
+      let seed = 7;
+      const built = buildBluffOptions(answers, String(secret.answer ?? ""), () => ((seed = (seed * 9301 + 49297) % 233280) / 233280));
+      state.options = built.options;
+      Object.assign(secret, { options: built.secretOptions, truth_id: built.truthId });
+      votes = ids.slice(1).map((u, i) => sub(u, { option_id: i % 2 ? built.truthId : built.options.find((o) => o.id !== built.truthId)!.id }, 30 + i, { phase: "vote" }));
+      break;
+    }
+    case "draw": state.drawer_id = ids[2]; answers = [sub(ids[1], { text: "x" }, 6, { is_correct: true }), sub(ids[4], { text: "x" }, 9, { is_correct: true }), sub(ids[0], { text: "x" }, 13, { is_correct: true })]; break;
+    case "emoji": answers = [sub(ids[3], { text: "x" }, 4, { is_correct: true }), sub(ids[0], { text: "x" }, 7, { is_correct: true }), sub(ids[5], { text: "x" }, 11, { is_correct: true })]; break;
+    case "race": answers = ids.map((u, i) => sub(u, { taps: [80, 80, 64, 80, 51, 72, 39][i] }, 8 + [3, 1, 0, 2, 0, 0, 0][i])); break;
+    case "estimate": answers = ids.map((u, i) => sub(u, { value: Math.round(Number(secret.answer ?? 100) * [0.7, 1.05, 1.6, 0.95, 2.2, 1.3, 0.4][i]) }, 4 + i)); break;
+    case "photo": {
+      const colors = ["#ff3ea5", "#00d7ff", "#fff200", "#7b2cff", "#0f4d3a", "#e8b04a"];
+      answers = ids.slice(0, 6).map((u, i) => sub(u, { path: photo(colors[i], SKINS[skin].avatars[i]) }, 10 + i));
+      state.photos = answers.map((s) => ({ user_id: s.user_id, url: String(s.payload.path) }));
+      votes = ids.map((u, i) => sub(u, { user_id: ids[(i + [1, 2, 1, 3, 1, 2, 1][i]) % ids.length] }, 40 + i, { phase: "vote" }));
+      break;
+    }
+  }
+  if (phase === "reveal") {
+    state.reveal = score({ game, secret, config: round.config, answers, votes, answerStartedAt: at(0), players: ids, drawerId: state.drawer_id }).reveal;
+  }
+
+  const lobbyish = phase === "lobby";
+  const event: SessionRow = {
+    id: "preview", code: "KALED", owner_id: "u0", title: lang === "lt" ? "Kalėdų vakarėlis" : "Christmas party", year: 2026,
+    theme: { skin, title: lang === "lt" ? "Kalėdos '98" : "Christmas '98", subtitle: lang === "lt" ? "Prisijunk telefonu ir žaidžiam" : "Join on your phone and let's play" },
+    settings: { avatar_mode: "either" },
+    status: phase === "podium" ? "finished" : lobbyish ? "lobby" : "live",
+    round_idx: lobbyish ? -1 : round.idx, item_idx: phase === "answer" || phase === "vote" || phase === "reveal" ? 0 : -1, phase,
+    phase_started_at: at(0),
+    phase_deadline: phase === "answer" || phase === "vote" ? new Date(now + (DEFAULT_SECONDS[game] * 600)).toISOString() : null,
+    paused_remaining_ms: null, state, version: 1, created_at: at(0), updated_at: at(0), finished_at: null,
+  };
+
+  const totals = [4120, 3680, 3680, 2950, 2210, 1840, 900];
+  const leaderboard: LeaderRow[] = players.map((p, i) => ({ user_id: p.user_id, display_name: p.display_name, avatar_kind: p.avatar_kind, avatar: p.avatar, points: totals[i], rank: [1, 2, 2, 4, 5, 6, 7][i] }));
+  const current = phase === "vote" ? votes : answers;
+
+  return {
+    event, players, rounds, round: lobbyish ? null : round,
+    item: event.item_idx >= 0 ? item : null,
+    itemsInRound: roundsData[round.idx].items.length,
+    leaderboard,
+    answered: new Set(phase === "answer" || phase === "vote" ? current.slice(0, Math.max(1, current.length - 2)).map((s) => s.user_id) : []),
+    solved: game === "emoji" || game === "draw" ? answers.filter((a) => a.is_correct).map((a) => a.user_id) : [],
+    mine: [],
+    online: new Set(ids.slice(0, 6)),
+    connection: "live",
+    send: () => {},
+    on: () => () => {},
+    refetch: async () => {},
+  };
+}

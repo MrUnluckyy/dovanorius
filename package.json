@@ -11,7 +11,8 @@
     "cj:inspect": "tsx scripts/cj-inspect.ts",
     "sync:partners": "tsx scripts/sync-partner-feeds.ts",
     "test:sql": "node --test \"supabase/tests/*.test.mjs\"",
-    "test:unit": "node --import tsx --test \"lib/**/*.test.ts\""
+    "test:unit": "node --import tsx --test \"lib/**/*.test.ts\"",
+    "dev:lan": "bash scripts/dev-lan.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.114.0",
@@ -41,6 +42,7 @@
     "nprogress": "^0.2.0",
     "playwright": "^1.56.1",
     "posthog-js": "^1.364.7",
+    "qrcode.react": "4.2.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-email": "^5.0.4",

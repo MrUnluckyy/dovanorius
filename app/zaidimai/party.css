@@ -1,0 +1,377 @@
+/*
+ * Game nights: components + skins. Loaded by app/zaidimai/layout.tsx only.
+ * Every class is `pg-` so nothing leaks into DaisyUI/the rest of noriuto.
+ *
+ * A skin sets variables AND restyles the primitives below under
+ * .pg-stage[data-skin="…"]. Components never hard-code skin looks.
+ *
+ * Primitives: pg-btn (+ghost), pg-card, pg-input, pg-label, pg-title, pg-num,
+ * pg-progress(+fill), pg-answer(+-0..3, -mark), pg-avatar, pg-window(+title,
+ * body), pg-tv(+bar, main, controls), pg-phone(+bar, body), pg-icon (players),
+ * pg-dialog, pg-sunken.
+ */
+
+/* ── Base (skin-neutral structure) ─────────────────────────────────────────── */
+
+.pg-stage {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  color: var(--pg-text);
+  background: var(--pg-bg);
+  font-family: var(--pg-body);
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.pg-content { position: relative; z-index: 1; }
+
+.pg-title { font-family: var(--pg-display); line-height: 1.02; overflow-wrap: anywhere; }
+.pg-num { font-family: var(--pg-num); font-variant-numeric: tabular-nums; }
+.pg-label { display: block; margin-bottom: .4rem; font-size: .9rem; color: var(--pg-muted); }
+
+.pg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .85rem 1.4rem; font-weight: 700; cursor: pointer; user-select: none;
+  touch-action: manipulation; transition: transform .08s ease, box-shadow .08s ease;
+}
+.pg-btn:disabled { opacity: .45; pointer-events: none; }
+.pg-btn:focus-visible, .pg-answer:focus-visible, .pg-input:focus-visible { outline: 3px solid var(--pg-focus); outline-offset: 2px; }
+
+.pg-input { width: 100%; padding: .85rem 1rem; font-size: 1.1rem; color: var(--pg-text); outline: none; }
+
+.pg-progress { position: relative; overflow: hidden; height: 14px; }
+.pg-progress-fill { position: absolute; inset: 0 auto 0 0; transition: width .2s linear; }
+
+.pg-answer {
+  position: relative; display: flex; align-items: center; gap: 1rem; text-align: left;
+  font-weight: 700; color: var(--pg-a-ink, #fff); cursor: pointer; touch-action: manipulation;
+}
+.pg-answer-0 { background: var(--pg-a0); color: var(--pg-a0-ink, var(--pg-a-ink)); }
+.pg-answer-1 { background: var(--pg-a1); color: var(--pg-a1-ink, var(--pg-a-ink)); }
+.pg-answer-2 { background: var(--pg-a2); color: var(--pg-a2-ink, var(--pg-a-ink)); }
+.pg-answer-3 { background: var(--pg-a3); color: var(--pg-a3-ink, var(--pg-a-ink)); }
+.pg-answer-mark { flex: none; display: grid; place-items: center; font-family: var(--pg-display); }
+.pg-answer[data-state="dim"] { opacity: .3; filter: saturate(.4); }
+.pg-answer[data-state="right"] { transform: scale(1.03); }
+
+.pg-avatar { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--pg-panel); }
+.pg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* TV: bar on top, the game in the middle, host controls at the bottom */
+.pg-tv { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
+.pg-tv-bar { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 2.5rem; }
+.pg-tv-main { display: flex; align-items: center; justify-content: center; padding: 1.5rem 2.5rem; min-height: 0; }
+.pg-tv-controls { display: flex; align-items: center; gap: .75rem; padding: 0 2.5rem 1.25rem; opacity: .55; transition: opacity .2s; }
+.pg-tv-controls:hover, .pg-tv-controls:focus-within { opacity: 1; }
+.pg-window { width: 100%; max-width: 1400px; }
+.pg-window-title { display: none; }
+.pg-window-body { display: flex; flex-direction: column; align-items: center; }
+
+.pg-phone { display: flex; flex-direction: column; gap: 1rem; min-height: 100dvh; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+.pg-phone-bar { display: flex; align-items: center; gap: .75rem; }
+.pg-phone-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+.pg-icon { display: flex; flex-direction: column; align-items: center; gap: .4rem; width: 7.5rem; text-align: center; }
+.pg-icon-label { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+
+.pg-dialog { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+
+/* one orchestrated moment per screen, nothing else moves on its own */
+@keyframes pg-pop { 0% { transform: scale(.7); opacity: 0 } 70% { transform: scale(1.05) } 100% { transform: none; opacity: 1 } }
+@keyframes pg-rise { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes pg-float-up { 0% { transform: translateY(0) scale(.8); opacity: 0 } 10% { opacity: 1 } 100% { transform: translateY(-70vh) scale(1.3); opacity: 0 } }
+@keyframes pg-blink { 50% { opacity: 0 } }
+.pg-pop { animation: pg-pop .45s cubic-bezier(.2,.9,.3,1.3) both; }
+.pg-rise { animation: pg-rise .45s ease both; }
+.pg-float-up { animation: pg-float-up 3.2s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-pop, .pg-rise, .pg-float-up { animation: none !important; }
+  .pg-progress-fill { transition: none; }
+}
+
+/* ── Skin: Noriuto (brand) ─────────────────────────────────────────────────── */
+
+.pg-stage[data-skin="noriuto"] {
+  --pg-bg: #faf7f0; --pg-panel: #ffffff; --pg-text: #231f18; --pg-muted: #6b6357;
+  --pg-accent: #ffd166; --pg-accent2: #231f18; --pg-good: #2f8f5b; --pg-bad: #c8463d; --pg-focus: #e0b23f;
+  --pg-display: var(--font-heading), system-ui, sans-serif;
+  --pg-body: var(--font-body), system-ui, sans-serif;
+  --pg-num: var(--font-heading), system-ui, sans-serif;
+  --pg-a0: #ffd166; --pg-a0-ink: #231f18;
+  --pg-a1: #231f18; --pg-a1-ink: #faf7f0;
+  --pg-a2: #b9dcf2; --pg-a2-ink: #10324a;
+  --pg-a3: #f6b8a2; --pg-a3-ink: #4a1a0c;
+}
+[data-skin="noriuto"] .pg-title { font-weight: 800; letter-spacing: -0.035em; }
+[data-skin="noriuto"] .pg-btn { border-radius: 999px; background: var(--pg-accent); color: var(--pg-text); box-shadow: 0 2px 0 #e0b23f; }
+[data-skin="noriuto"] .pg-btn:hover { transform: translateY(-2px); }
+[data-skin="noriuto"] .pg-btn:active { transform: translateY(1px); box-shadow: none; }
+[data-skin="noriuto"] .pg-btn-ghost { background: transparent; box-shadow: inset 0 0 0 1.5px #231f18; }
+[data-skin="noriuto"] .pg-card { background: #fff; border: 1px solid #eee5d4; border-radius: 24px; }
+[data-skin="noriuto"] .pg-input { background: #fff; border: 1.5px solid #eee5d4; border-radius: 14px; }
+[data-skin="noriuto"] .pg-input:focus { border-color: #231f18; }
+[data-skin="noriuto"] .pg-progress { height: 8px; border-radius: 999px; background: #eee5d4; }
+[data-skin="noriuto"] .pg-progress-fill { border-radius: 999px; background: #231f18; }
+[data-skin="noriuto"] .pg-progress[data-urgent] .pg-progress-fill { background: var(--pg-bad); }
+[data-skin="noriuto"] .pg-answer { border-radius: 22px; padding: 1.1rem 1.3rem; }
+[data-skin="noriuto"] .pg-answer-mark { width: 2.4rem; height: 2.4rem; border-radius: 999px; background: rgb(255 255 255 / .55); color: #231f18; font-weight: 800; }
+[data-skin="noriuto"] .pg-answer[data-state="right"] { box-shadow: 0 0 0 5px #231f18; }
+[data-skin="noriuto"] .pg-avatar { border-radius: 999px; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #eee5d4; }
+[data-skin="noriuto"] .pg-tv-bar { border-bottom: 1px solid #eee5d4; }
+[data-skin="noriuto"] .pg-tv .pg-window-body { gap: 2rem; }
+[data-skin="noriuto"] .pg-icon-label { font-size: 1.15rem; }
+[data-skin="noriuto"] .pg-sunken { background: #fff; padding: 1.25rem; border-radius: 24px; border: 1px solid #eee5d4; }
+[data-skin="noriuto"] .pg-tray { display: flex; align-items: center; gap: 1rem; }
+
+/* ── Skin: Dial-up '98 ─────────────────────────────────────────────────────── */
+/* Windows 95 chrome on a Memphis-patterned teal desktop. No smooth motion:
+   things appear in steps, like a 486 drawing them. */
+
+.pg-stage[data-skin="nineties"] {
+  /* "Kalėdos '98": a Windows 95 Plus!-style Christmas desktop theme, warm and loud */
+  --pg-bg: #0d5845; --pg-panel: #d6cdb9; --pg-text: #1d120c; --pg-muted: #4a3a2c;
+  --pg-accent: #a3182f; --pg-accent2: #a3182f; --pg-good: #16753f; --pg-bad: #c4122c; --pg-focus: #000;
+  --pg-display: var(--font-bungee), Impact, sans-serif;
+  --pg-body: Verdana, Tahoma, "Segoe UI", sans-serif;
+  --pg-num: var(--font-vt323), "Courier New", monospace;
+  --pg-a0: #ff3ea5; --pg-a0-ink: #1d120c;
+  --pg-a1: #35d6ff; --pg-a1-ink: #1d120c;
+  --pg-a2: #ffd23f; --pg-a2-ink: #1d120c;
+  --pg-a3: #7b2cff; --pg-a3-ink: #fff;
+  --w95-face: #d6cdb9; --w95-hi: #fffaf0; --w95-lo: #8c806b; --w95-dk: #1d120c;
+  --w95-raised: inset -1px -1px var(--w95-dk), inset 1px 1px var(--w95-hi), inset -2px -2px var(--w95-lo), inset 2px 2px #ece5d6;
+  --w95-sunken: inset -1px -1px var(--w95-hi), inset 1px 1px var(--w95-dk), inset -2px -2px #ece5d6, inset 2px 2px var(--w95-lo);
+  background-color: #0d5845;
+  /* wallpaper tile: Memphis squiggles + triangles in Christmas-neon, pixel snowflakes, a pixel tree */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M18 40 q12 -16 24 0 t24 0 t24 0' stroke='%23ff3ea5'/%3E%3Cpath d='M150 190 q10 -14 20 0 t20 0' stroke='%23ffd23f'/%3E%3C/g%3E%3Cpolygon points='170,30 192,70 148,70' fill='none' stroke='%2335d6ff' stroke-width='5' stroke-linejoin='round'/%3E%3Cg fill='%23ffd23f'%3E%3Ccircle cx='60' cy='160' r='4'/%3E%3Ccircle cx='76' cy='160' r='4'/%3E%3Ccircle cx='92' cy='160' r='4'/%3E%3C/g%3E%3Crect x='118' y='108' width='34' height='10' fill='%23e0263f' transform='rotate(-30 135 113)'/%3E%3Cg fill='%23fffaf0'%3E%3Cpath d='M204 112h4v12h-4zM200 116h12v4h-12zM28 214h4v12h-4zM24 218h12v4H24z'/%3E%3C/g%3E%3Cg fill='%2328c26b'%3E%3Cpath d='M86 76h4v4h-4zM82 80h12v4H82zM78 84h20v4H78zM82 88h12v4H82zM78 92h20v4H78zM74 96h28v4H74z'/%3E%3C/g%3E%3Cpath d='M86 100h4v6h-4z' fill='%238c4a1d'/%3E%3Cpath d='M86 72h4v4h-4z' fill='%23ffd23f'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+[data-skin="nineties"] .pg-pop, [data-skin="nineties"] .pg-rise { animation-timing-function: steps(3, end); }
+[data-skin="nineties"] .pg-title {
+  /* WordArt: rainbow fill, black outline, hard extrusion, a slight lean */
+  font-weight: 400; letter-spacing: .01em;
+  background: linear-gradient(180deg, #ff3ea5 0%, #fff200 48%, #00d7ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 2px #1b0a3c;
+  filter: drop-shadow(5px 5px 0 #1b0a3c);
+  transform: skewX(-8deg);
+  padding: 0 .1em;
+}
+[data-skin="nineties"] .pg-title-plain { font-family: var(--pg-body); font-weight: 700; }
+[data-skin="nineties"] .pg-btn { border-radius: 0; background: var(--w95-face); color: #000; box-shadow: var(--w95-raised); font-family: var(--pg-body); font-weight: 700; padding: .75rem 1.25rem; }
+[data-skin="nineties"] .pg-btn:active { box-shadow: var(--w95-sunken); transform: translate(1px, 1px); }
+[data-skin="nineties"] .pg-btn:focus-visible { outline: 1px dotted #000; outline-offset: -6px; }
+[data-skin="nineties"] .pg-btn-ghost { background: var(--w95-face); }
+[data-skin="nineties"] .pg-card { background: var(--w95-face); border-radius: 0; box-shadow: var(--w95-raised); }
+[data-skin="nineties"] .pg-input { background: #fff; border-radius: 0; box-shadow: var(--w95-sunken); border: 0; font-family: var(--pg-body); }
+[data-skin="nineties"] .pg-label { color: #000; }
+[data-skin="nineties"] .pg-progress { height: 26px; background: #fff; box-shadow: var(--w95-sunken); padding: 4px; }
+[data-skin="nineties"] .pg-progress-fill { inset: 4px auto 4px 4px; background: repeating-linear-gradient(90deg, #a3182f 0 16px, transparent 16px 20px); transition: width .2s steps(2, end); }
+[data-skin="nineties"] .pg-progress[data-urgent] .pg-progress-fill { background: repeating-linear-gradient(90deg, #e0263f 0 16px, transparent 16px 20px); animation: pg-blink .5s steps(2) infinite; }
+[data-skin="nineties"] .pg-num { letter-spacing: .02em; font-size-adjust: 0.62; }
+[data-skin="nineties"] .pg-answer { border-radius: 0; padding: 1rem 1.2rem; border: 3px solid #000; box-shadow: 6px 6px 0 #000; font-family: var(--pg-body); }
+[data-skin="nineties"] .pg-answer:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #000; }
+[data-skin="nineties"] .pg-answer-mark { width: 2.6rem; height: 2.6rem; background: #fff; color: #000; border: 3px solid #000; font-family: var(--pg-body); font-weight: 900; }
+[data-skin="nineties"] .pg-answer[data-state="right"] { outline: 6px dashed #fff200; outline-offset: 6px; }
+[data-skin="nineties"] .pg-avatar { border-radius: 0; background: #fff; box-shadow: var(--w95-sunken); }
+[data-skin="nineties"] .pg-sunken { background: #fff; padding: 12px; box-shadow: var(--w95-sunken); }
+
+/* the window around every game on the TV and phone */
+[data-skin="nineties"] .pg-window { background: var(--w95-face); box-shadow: var(--w95-raised), 10px 10px 0 rgb(0 0 0 / .35); padding: 4px; }
+[data-skin="nineties"] .pg-window-title {
+  display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem .35rem .7rem;
+  background: linear-gradient(90deg, #7d0f22, #c4382c 55%, #e8a33d); color: #fffaf0; font-family: var(--pg-body); font-weight: 700;
+}
+[data-skin="nineties"] .pg-window-title .pg-window-buttons { margin-left: auto; display: flex; gap: 3px; }
+[data-skin="nineties"] .pg-window-title .pg-window-buttons span {
+  display: grid; place-items: center; width: 1.6em; height: 1.4em; background: var(--w95-face); color: #000;
+  box-shadow: var(--w95-raised); font-size: .85em; line-height: 1;
+}
+[data-skin="nineties"] .pg-window[data-urgent] .pg-window-title { background: linear-gradient(90deg, #e0263f, #ff7a2f); animation: pg-blink .5s steps(2) 3; }
+[data-skin="nineties"] .pg-window-body { padding: 1.5rem 1.75rem 1.75rem; }
+
+/* TV: the bar becomes the Windows taskbar along the bottom */
+[data-skin="nineties"] .pg-tv { grid-template-rows: 1fr auto auto; }
+[data-skin="nineties"] .pg-tv-main { order: 1; padding: 2.5rem 3rem 2rem; }
+[data-skin="nineties"] .pg-tv-controls { order: 2; opacity: .9; }
+[data-skin="nineties"] .pg-tv-bar { order: 3; gap: .6rem; padding: 4px 6px; background: var(--w95-face); box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff; font-family: var(--pg-body); font-size: 1.05rem; }
+[data-skin="nineties"] .pg-start { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem; font-weight: 900; box-shadow: var(--w95-raised); }
+[data-skin="nineties"] .pg-task { padding: .3rem .9rem; box-shadow: var(--w95-sunken); background: repeating-conic-gradient(var(--w95-face) 0 25%, #e6dfcf 0 50%) 0 0 / 2px 2px; font-weight: 700; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-skin="nineties"] .pg-tray { margin-left: auto; display: flex; align-items: center; gap: 1rem; padding: .2rem .8rem; box-shadow: var(--w95-sunken); }
+
+/* lobby: players are desktop icons, in columns of six down the left edge */
+[data-skin="nineties"] .pg-desktop-icons {
+  position: absolute; z-index: 2; top: 0; left: 0; padding: 1.25rem 1rem;
+  display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 1rem .5rem;
+}
+[data-skin="nineties"] .pg-tv[data-desktop] .pg-tv-main { padding-left: calc(var(--pg-icon-cols) * 8.5rem + 2.5rem); }
+[data-skin="nineties"] .pg-icon .pg-avatar { box-shadow: none; background: transparent; }
+[data-skin="nineties"] .pg-icon-label { color: #fff; font-family: var(--pg-body); font-size: 1rem; padding: 0 .25rem; text-shadow: 1px 1px 0 #000; }
+[data-skin="nineties"] .pg-icon[data-new] .pg-icon-label { background: #a3182f; outline: 1px dotted #fff; text-shadow: none; }
+
+/* phone: the whole screen is one window */
+[data-skin="nineties"] .pg-phone { padding: 2.4rem .6rem .6rem; }
+[data-skin="nineties"] .pg-phone .pg-window { flex: 1; display: flex; flex-direction: column; }
+[data-skin="nineties"] .pg-phone .pg-window-body { flex: 1; justify-content: center; padding: 1.1rem 1rem 1.25rem; }
+[data-skin="nineties"] .pg-phone-bar { color: #fff; text-shadow: 1px 1px 0 #000; font-weight: 700; }
+
+/* ── Skin: Ugly sweater ────────────────────────────────────────────────────── */
+/* Knit on red, Fair Isle bands top and bottom, everything a stitched patch. */
+
+.pg-stage[data-skin="sweater"] {
+  /* on the knit: cream text; inside patches (cards, inputs) it flips to dark yarn */
+  --pg-bg: #9e1b2c; --pg-panel: #f3ead8; --pg-text: #f3ead8; --pg-muted: rgb(243 234 216 / .8);
+  --pg-accent: #0f4d3a; --pg-accent2: #f3ead8; --pg-good: #1f7a4d; --pg-bad: #9e1b2c; --pg-focus: #e8b04a;
+  --pg-display: var(--font-shrikhand), Georgia, serif;
+  --pg-body: var(--font-fredoka), system-ui, sans-serif;
+  --pg-num: var(--font-shrikhand), Georgia, serif;
+  --pg-a0: #0f4d3a; --pg-a0-ink: #f3ead8;
+  --pg-a1: #e8b04a; --pg-a1-ink: #2a1414;
+  --pg-a2: #f3ead8; --pg-a2-ink: #2a1414;
+  --pg-a3: #2f5d8a; --pg-a3-ink: #f3ead8;
+  --stitch: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 12px);
+  color: #f3ead8;
+  background-color: #9e1b2c;
+  /* knit: rows of little V stitches */
+  background-image:
+    linear-gradient(60deg, rgb(0 0 0 / .14) 25%, transparent 25.5%),
+    linear-gradient(-60deg, rgb(0 0 0 / .14) 25%, transparent 25.5%),
+    linear-gradient(60deg, transparent 74.5%, rgb(255 255 255 / .05) 75%),
+    linear-gradient(-60deg, transparent 74.5%, rgb(255 255 255 / .05) 75%);
+  background-size: 14px 16px;
+}
+/* Fair Isle bands: reindeer-less (nobody can knit those) zigzags and snowflakes */
+[data-skin="sweater"] .pg-backdrop::before, [data-skin="sweater"] .pg-backdrop::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 64px;
+  background-color: #0f4d3a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='%23f3ead8'%3E%3Cpath d='M0 4h8v4H0zM8 8h8v4H8zM16 12h8v4h-8zM24 8h8v4h-8zM32 4h8v4h-8zM40 8h8v4h-8zM48 12h8v4h-8zM56 8h8v4h-8z'/%3E%3Cpath d='M28 24h8v16h-8zM20 28h24v8H20zM20 20h4v4h-4zM40 20h4v4h-4zM20 40h4v4h-4zM40 40h4v4h-4z'/%3E%3Cpath d='M0 52h8v4H0zM8 48h8v4H8zM16 44h8v4h-8zM24 48h8v4h-8zM32 52h8v4h-8zM40 48h8v4h-8zM48 44h8v4h-8zM56 48h8v4h-8z'/%3E%3C/g%3E%3Cg fill='%23e8b04a'%3E%3Cpath d='M4 28h4v4H4zM56 28h4v4h-4zM4 36h4v4H4zM56 36h4v4h-4z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  border-block: 6px solid #f3ead8;
+}
+[data-skin="sweater"] .pg-backdrop::before { top: 0; }
+[data-skin="sweater"] .pg-backdrop::after { bottom: 0; }
+[data-skin="sweater"] .pg-title { color: #f3ead8; text-shadow: 3px 3px 0 #0f4d3a, 6px 6px 0 rgb(0 0 0 / .25); letter-spacing: .01em; }
+[data-skin="sweater"] .pg-card .pg-title, [data-skin="sweater"] .pg-window-body .pg-card .pg-title { color: #9e1b2c; text-shadow: none; }
+[data-skin="sweater"] .pg-label { color: #f3ead8; opacity: .85; }
+[data-skin="sweater"] .pg-card .pg-label { color: var(--pg-muted); }
+/* a patch: cream fabric, stitched border, sewn on slightly crooked */
+[data-skin="sweater"] .pg-card, [data-skin="sweater"] .pg-input, [data-skin="sweater"] .pg-canvas { --pg-text: #2a1414; --pg-muted: #6b4a3a; }
+[data-skin="sweater"] .pg-card {
+  position: relative; background: #f3ead8; color: #2a1414; border-radius: 18px;
+  box-shadow: 0 4px 0 rgb(0 0 0 / .28);
+  outline: 2.5px dashed rgb(15 77 58 / .55); outline-offset: -9px;
+}
+[data-skin="sweater"] .pg-btn {
+  border-radius: 16px; background: #0f4d3a; color: #f3ead8; box-shadow: 0 4px 0 #082c21;
+  outline: 2px dashed rgb(243 234 216 / .6); outline-offset: -6px;
+}
+[data-skin="sweater"] .pg-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #082c21; }
+[data-skin="sweater"] .pg-btn-ghost { background: #f3ead8; color: #2a1414; box-shadow: 0 4px 0 #b9a98a; outline-color: rgb(15 77 58 / .5); }
+[data-skin="sweater"] .pg-input { background: #f3ead8; border: 0; border-radius: 14px; outline: 2px dashed rgb(15 77 58 / .45); outline-offset: -6px; color: #2a1414; }
+[data-skin="sweater"] .pg-progress { height: 18px; border-radius: 999px; background: rgb(0 0 0 / .25); }
+[data-skin="sweater"] .pg-progress-fill { border-radius: 999px; background: repeating-linear-gradient(135deg, #e8b04a 0 8px, #d29a35 8px 16px); }
+[data-skin="sweater"] .pg-progress[data-urgent] .pg-progress-fill { background: repeating-linear-gradient(135deg, #f3ead8 0 8px, #d8c9ad 8px 16px); }
+[data-skin="sweater"] .pg-answer { border-radius: 18px; padding: 1.1rem 1.3rem; box-shadow: 0 5px 0 rgb(0 0 0 / .3); outline: 2.5px dashed currentColor; outline-offset: -8px; }
+[data-skin="sweater"] .pg-answer-mark { width: 2.4rem; height: 2.4rem; font-size: 1.5rem; }
+[data-skin="sweater"] .pg-answer[data-state="right"] { box-shadow: 0 0 0 6px #e8b04a, 0 5px 0 6px rgb(0 0 0 / .3); }
+[data-skin="sweater"] .pg-avatar { border-radius: 999px; box-shadow: 0 0 0 3px #f3ead8, 0 0 0 6px #0f4d3a; }
+[data-skin="sweater"] .pg-sunken { background: #f3ead8; padding: 1.25rem; border-radius: 22px; outline: 3px dashed #0f4d3a; outline-offset: -10px; }
+[data-skin="sweater"] .pg-tv { padding-block: 64px; }
+[data-skin="sweater"] .pg-tv-bar { padding-top: 1.75rem; }
+[data-skin="sweater"] .pg-tray { display: flex; align-items: center; gap: 1rem; }
+[data-skin="sweater"] .pg-icon-label { font-size: 1.15rem; }
+[data-skin="sweater"] .pg-phone { padding-top: 76px; padding-bottom: 76px; }
+
+/* The site's seasonal snow (components/Snowflakes) sits above everything; a
+   game screen brings its own atmosphere, so hide it while one is showing. */
+body:has(.pg-stage) .nr-snow { display: none; }
+
+/* Noriuto: the mark on the dark answer needs a light chip */
+[data-skin="noriuto"] .pg-answer-1 .pg-answer-mark { background: #faf7f0; }
+
+/* drawing canvas + race lanes */
+.pg-canvas { background: #fffdf7; }
+[data-skin="noriuto"] .pg-canvas { border-radius: 24px; border: 1px solid #eee5d4; }
+[data-skin="nineties"] .pg-canvas { border-radius: 0; background: #fff; box-shadow: var(--w95-sunken); padding: 2px; }
+[data-skin="sweater"] .pg-canvas { border-radius: 18px; outline: 3px dashed #0f4d3a; outline-offset: -10px; box-shadow: 0 5px 0 rgb(0 0 0 / .3); }
+[data-skin="noriuto"] .pg-lane { border-radius: 999px; background: #fff; border: 1px solid #eee5d4; }
+[data-skin="noriuto"] .pg-lane-fill { border-radius: 999px; background: #fff4d6; }
+[data-skin="nineties"] .pg-lane { background: #fff; box-shadow: var(--w95-sunken); }
+[data-skin="nineties"] .pg-lane-fill { inset: 4px auto 4px 4px; background: repeating-linear-gradient(90deg, #00d7ff 0 16px, transparent 16px 20px); opacity: .55; }
+[data-skin="sweater"] .pg-lane { border-radius: 999px; background: rgb(0 0 0 / .22); }
+[data-skin="sweater"] .pg-lane-fill { border-radius: 999px; background: rgb(243 234 216 / .18); }
+
+/* overflow safety: long words never push out of answers, cards or windows */
+.pg-answer, .pg-card, .pg-window-body, .pg-phone-body { min-width: 0; overflow-wrap: anywhere; }
+.pg-title { padding-inline: .12em; }
+
+/* tray button (sound) */
+.pg-tray-btn { display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; font-size: 1.25rem; cursor: pointer; }
+[data-skin="noriuto"] .pg-tray-btn, [data-skin="sweater"] .pg-tray-btn { border-radius: 999px; background: rgb(0 0 0 / .08); }
+
+/* song: 90s media-player equaliser */
+.pg-eq span { display: block; width: 10px; height: 12%; background: var(--pg-a2, #ffd166); }
+.pg-eq[data-on] span { animation: pg-eq .55s ease-in-out infinite alternate; }
+@keyframes pg-eq { 0% { height: 12% } 30% { height: 85% } 60% { height: 40% } 100% { height: 100% } }
+[data-skin="nineties"] .pg-eq { background: #000; padding: 6px; box-shadow: var(--w95-sunken); }
+[data-skin="nineties"] .pg-eq span { width: 12px; background: repeating-linear-gradient(0deg, #39ff14 0 4px, transparent 4px 6px); }
+[data-skin="nineties"] .pg-eq[data-on] span { animation-timing-function: steps(4, end); }
+@media (prefers-reduced-motion: reduce) { .pg-eq[data-on] span { animation: none; height: 60%; } }
+
+
+/* ── Kalėdos '98 extras ──────────────────────────────────────────────────── */
+/* fairy lights strung across the top (TV + phone) */
+.pg-garland { display: none; }
+[data-skin="nineties"] .pg-garland {
+  display: flex; justify-content: space-around; position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 34px; pointer-events: none;
+  background: radial-gradient(ellipse 52% 30px at 50% -10px, transparent 92%, #0a2f24 93%, #0a2f24 97%, transparent 98%) 0 0 / 120px 34px repeat-x;
+}
+[data-skin="nineties"] .pg-garland span {
+  width: 12px; height: 16px; margin-top: 14px; border-radius: 3px 3px 6px 6px;
+  background: var(--c); box-shadow: 0 0 12px 2px var(--c);
+  animation: pg-blink 1.6s steps(2, jump-none) infinite;
+}
+/* CRT scanlines + warm vignette, only on the TV */
+.pg-crt { display: none; }
+[data-skin="nineties"] .pg-crt {
+  display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .07) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgb(40 10 0 / .35) 100%);
+}
+/* VHS on-screen display */
+[data-skin="nineties"] .pg-vhs { position: fixed; z-index: 31; pointer-events: none; font-family: var(--pg-num); font-size: 2rem; color: #fffaf0; text-shadow: 2px 2px 0 rgb(0 0 0 / .5), 0 0 8px rgb(255 255 255 / .35); letter-spacing: .08em; }
+[data-skin="nineties"] .pg-vhs-play { bottom: 6.8rem; left: 2.5rem; }
+[data-skin="nineties"] .pg-vhs-date { bottom: 4.6rem; left: 2.5rem; }
+.pg-vhs { display: none; }
+[data-skin="nineties"] .pg-vhs { display: block; }
+
+/* the assistant: a Win95 tooltip-yellow bubble */
+.pg-assistant { display: none; }
+[data-skin="nineties"] .pg-assistant { display: flex; align-items: flex-end; gap: .75rem; position: fixed; z-index: 20; right: 2.5rem; bottom: 5.5rem; max-width: 30rem; }
+[data-skin="nineties"] .pg-assistant-bubble {
+  position: relative; padding: 1rem 1.2rem; background: #ffffe1; color: #1d120c; border: 2px solid #1d120c; border-radius: 14px;
+  font-family: var(--pg-body); font-size: 1.15rem; line-height: 1.4; box-shadow: 6px 6px 0 rgb(0 0 0 / .35);
+}
+[data-skin="nineties"] .pg-assistant-bubble::after { content: ""; position: absolute; right: -14px; bottom: 18px; border: 8px solid transparent; border-left: 12px solid #1d120c; }
+[data-skin="nineties"] .pg-assistant-who { font-size: 4.5rem; line-height: 1; filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .35)); }
+
+/* pause = blue screen */
+.pg-bsod { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; }
+[data-skin="nineties"] .pg-bsod { background: #0000aa; color: #fff; font-family: var(--pg-num); }
+[data-skin="nineties"] .pg-bsod-head { display: inline-block; background: #aaaaaa; color: #0000aa; padding: 0 .6em; margin-bottom: 1.2em; }
+[data-skin="nineties"] .pg-bsod-body { max-width: 52rem; font-size: 2.2rem; line-height: 1.35; text-align: left; white-space: pre-line; }
+[data-skin="nineties"] .pg-bsod-body span[data-blink] { animation: pg-blink 1s steps(2) infinite; }
+.pg-stage:not([data-skin="nineties"]) .pg-bsod { background: rgb(0 0 0 / .6); }
+
+/* static desktop icons in the lobby (right side) */
+[data-skin="nineties"] .pg-desktop-extras { position: absolute; z-index: 2; top: 3rem; right: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+.pg-desktop-extras { display: none; }
+[data-skin="nineties"] .pg-desktop-extras { display: flex; }
+[data-skin="nineties"] .pg-tv[data-desktop] .pg-tv-main { padding-right: 9.5rem; }
+
+/* song: the cover over the YouTube video while guessing */
+.pg-media-cover { background: var(--pg-panel); color: var(--pg-text); }
+[data-skin="nineties"] .pg-media-cover { background: #111; color: #39ff14; }
+[data-skin="sweater"] .pg-media-cover { background: #0f4d3a; color: #f3ead8; }

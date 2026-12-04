@@ -1,0 +1,202 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import type { Live } from "@/lib/party/live";
+import type { T } from "@/lib/party/i18n";
+import { skinOf, type ScreenKey } from "@/lib/party/theme";
+import { DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS } from "@/lib/party/engine/scoring";
+import type { LeaderRow, PartyPlayer } from "@/lib/party/types";
+import { Avatar, Countdown, Leaderboard, ThemeRoot, Window, useTick, Fit } from "@/components/party/ui";
+import { msLeft } from "@/lib/party/clock";
+import { ReactionLayer } from "@/components/party/Reactions";
+import { GAMES } from "@/components/party/games";
+import { Assistant, DesktopExtras, Garland, PauseScreen, TvOverlay } from "@/components/party/Nineties";
+
+/** The whole big screen for any skin. Pure: everything comes from `live` (real or a preview mock). */
+export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode }) {
+  useTick(500);
+  const ev = live.event;
+  if (!ev) return null;
+  const skin = skinOf(ev.theme);
+  const nineties = skin.id === "nineties";
+  const round = live.round;
+  const Game = round ? GAMES[round.game].Tv : null;
+  const active = live.players.filter((p) => !p.kicked);
+  const timed = (ev.phase === "answer" || ev.phase === "vote") && ev.status === "live";
+  const total = ev.phase === "vote" ? round?.config.vote_seconds ?? DEFAULT_VOTE_SECONDS : round ? round.config.seconds ?? DEFAULT_SECONDS[round.game] : undefined;
+  const title = ev.theme.title || ev.title;
+  const exe = (screen: ScreenKey) => skin.windowTitle?.(screen);
+
+  let windowTitle: string | undefined;
+  let body: React.ReactNode = null;
+  let desktop: React.ReactNode = null;
+  let iconCols = 0;
+
+  if (ev.phase === "lobby" || ev.status === "draft") {
+    windowTitle = exe("lobby");
+    const icons = <PlayerIcons players={active} online={live.online} />;
+    // desktop icons fill columns of six from the left, like a real desktop; the window moves over
+    if (nineties) desktop = <><div className="pg-desktop-icons">{icons}</div><DesktopExtras d={d} /></>;
+    iconCols = nineties ? Math.max(1, Math.ceil(active.length / 6)) : 0;
+    body = (
+      <div className="grid w-full grid-cols-[auto_1fr] items-center gap-14">
+        <div className="flex flex-col items-center gap-4">
+          <div className="pg-sunken"><QRCodeSVG value={url} size={nineties ? 260 : 300} bgColor="#ffffff" fgColor="#000000" /></div>
+          <div className="text-xl font-semibold">{d.scanToJoin}</div>
+          <div className="pg-num text-2xl opacity-80">{url.replace(/^https?:\/\//, "")}</div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <div>
+            <div className="pg-num text-3xl opacity-70">{ev.year}</div>
+            <Fit as="h1" max={130} min={44} maxHeight={300} className="pg-title w-full">{title}</Fit>
+            {ev.theme.subtitle && <p className="mt-4 text-3xl opacity-80">{ev.theme.subtitle}</p>}
+          </div>
+          {nineties ? (
+            <div className="flex items-center gap-4 text-xl font-bold">
+              {d.players}
+              <span className="pg-num bg-black px-3 py-1 text-4xl tracking-[0.2em] text-[#39ff14]">{String(active.length).padStart(4, "0")}</span>
+            </div>
+          ) : (
+            <>
+              <div className="text-2xl font-bold">{d.players} <span className="pg-num">{active.length}</span></div>
+              <div className="flex flex-wrap gap-4">{icons}</div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  } else if (ev.phase === "intro" && round) {
+    windowTitle = exe(round.game);
+    body = (
+      <div className="flex max-w-5xl flex-col items-center gap-7 py-6 text-center">
+        <div className="text-2xl font-bold opacity-80">{d.round} <span className="pg-num text-4xl">{round.idx + 1}</span> {d.of} <span className="pg-num text-4xl">{live.rounds.length}</span></div>
+        <Fit as="h1" max={128} min={44} maxHeight={300} className="pg-title w-full text-center">{round.title || d.games[round.game].name}</Fit>
+        {round.title && <div className="text-3xl font-semibold opacity-80">{d.games[round.game].name}</div>}
+        {nineties
+          ? <Assistant d={d} game={d.games[round.game].name} tip={d.games[round.game].rules} />
+          : <Fit as="p" max={40} min={22} maxHeight={170} className="max-w-4xl text-center leading-snug">{d.games[round.game].rules}</Fit>}
+      </div>
+    );
+  } else if ((ev.phase === "answer" || ev.phase === "vote" || ev.phase === "reveal") && Game && round) {
+    windowTitle = exe(round.game);
+    body = (
+      <div className="flex w-full flex-col items-center gap-6">
+        {timed && <div className="w-full max-w-3xl"><Countdown deadline={ev.phase_deadline} total={total} big /></div>}
+        <Game live={live} d={d} />
+      </div>
+    );
+  } else if (ev.phase === "scores") {
+    windowTitle = exe("scores");
+    body = (
+      <div className="w-full max-w-4xl">
+        <Fit as="h1" max={88} min={40} className="pg-title mb-8 w-full text-center">{d.scoreboard}</Fit>
+        <Leaderboard rows={live.leaderboard} big limit={10} online={live.online} />
+      </div>
+    );
+  } else if (ev.phase === "podium") {
+    windowTitle = exe("podium");
+    body = <Podium rows={live.leaderboard} title={d.finalResults} thanks={d.thanks} />;
+  }
+
+  const roundInfo = round && ev.phase !== "lobby" && ev.phase !== "podium"
+    ? `${d.round} ${round.idx + 1}/${live.rounds.length} — ${round.title || d.games[round.game].name}${ev.item_idx >= 0 && live.itemsInRound > 1 ? `, ${ev.item_idx + 1}/${live.itemsInRound}` : ""}`
+    : null;
+
+  return (
+    <ThemeRoot theme={ev.theme} className="cursor-default">
+      <Garland count={26} />
+      <TvOverlay d={d} />
+      {desktop}
+      <div className="pg-tv" style={iconCols ? ({ "--pg-icon-cols": iconCols } as React.CSSProperties) : undefined} data-desktop={iconCols || undefined}>
+        <header className="pg-tv-bar">
+          {nineties ? (
+            <>
+              <span className="pg-start"><span className="text-xl">🎄</span> Start</span>
+              <span className="pg-task">{windowTitle ?? title}</span>
+              {roundInfo && <span className="pg-task hidden xl:block">{roundInfo}</span>}
+            </>
+          ) : (
+            <>
+              <Fit as="span" max={32} min={18} className="pg-title max-w-[40vw] whitespace-nowrap">{title}</Fit>
+              {roundInfo && <span className="text-xl font-semibold opacity-75">{roundInfo}</span>}
+            </>
+          )}
+          <span className="pg-tray">
+            {tray}
+            {ev.phase !== "lobby" && <span className="bg-white p-1 leading-none"><QRCodeSVG value={url} size={56} /></span>}
+            {nineties && <Clock />}
+          </span>
+        </header>
+        <main className="pg-tv-main">
+          <Window title={windowTitle} urgent={timed && (msLeft(ev.phase_deadline) ?? Infinity) < 5000} className={nineties ? "max-w-[1500px]" : ""}>
+            {body}
+          </Window>
+        </main>
+        {controls && <footer className="pg-tv-controls">{controls}</footer>}
+      </div>
+      <ReactionLayer live={live} />
+      {ev.status === "paused" && <PauseScreen d={d} nineties={nineties} />}
+      {live.connection === "reconnecting" && <div className="fixed inset-x-0 top-0 z-50 bg-pg-bad py-1 text-center text-white">{d.connection}</div>}
+    </ThemeRoot>
+  );
+}
+
+/** Players as icons; the newest one is "selected" (90s desktop) / highlighted. */
+function PlayerIcons({ players, online }: { players: PartyPlayer[]; online: Set<string> }) {
+  const newest = players.reduce<PartyPlayer | null>((a, p) => (!a || p.joined_at > a.joined_at ? p : a), null);
+  return (
+    <>
+      {players.map((p) => (
+        <div key={p.user_id} className="pg-icon pg-pop" data-new={p.user_id === newest?.user_id || undefined}>
+          <Avatar kind={p.avatar_kind} value={p.avatar} size={76} online={online.has(p.user_id)} />
+          <span className="pg-icon-label">{p.display_name}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Clock() {
+  const [now, setNow] = useState<string>("");
+  useEffect(() => {
+    const tick = () => setNow(new Date().toLocaleTimeString("lt-LT", { hour: "2-digit", minute: "2-digit" }));
+    tick();
+    const id = setInterval(tick, 10_000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="pg-num text-2xl">{now}</span>;
+}
+
+export function Podium({ rows, title, thanks }: { rows: LeaderRow[]; title: string; thanks: string }) {
+  // 2nd, 1st, 3rd on the steps; each step wears one of the skin's answer colours
+  const order = [1, 0, 2];
+  const heights = ["h-52", "h-72", "h-36"];
+  return (
+    <div className="flex w-full max-w-6xl flex-col items-center gap-8">
+      <Fit as="h1" max={88} min={40} className="pg-title w-full text-center">{title}</Fit>
+      <div className="flex items-end gap-6">
+        {order.map((idx, i) => {
+          const r = rows[idx];
+          if (!r) return null;
+          return (
+            <div key={r.user_id} className="pg-rise flex w-64 flex-col items-center gap-3" style={{ animationDelay: `${[1200, 2400, 0][i]}ms` }}>
+              <Avatar kind={r.avatar_kind} value={r.avatar} size={idx === 0 ? 150 : 110} />
+              <Fit max={30} min={16} className="w-full text-center font-bold">{r.display_name}</Fit>
+              <div className="pg-num text-3xl">{r.points}</div>
+              <div className={`pg-answer pg-answer-${idx} w-full items-start justify-center pt-4 ${heights[i]}`}>
+                <span className="pg-num text-7xl">{idx + 1}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {rows.length > 3 && (
+        <div className="flex flex-wrap justify-center gap-3 text-xl">
+          {rows.slice(3).map((r) => <span key={r.user_id} className="pg-card px-4 py-2"><span className="pg-num">{r.rank}</span> {r.display_name} <span className="pg-num">{r.points}</span></span>)}
+        </div>
+      )}
+      <Fit as="p" max={60} min={28} className="pg-title w-full text-center">{thanks}</Fit>
+    </div>
+  );
+}

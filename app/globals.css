@@ -879,3 +879,23 @@
     display: none;
   }
 }
+
+/* ───────────────────────── Party games (TV + phones) ─────────────────────────
+ * Everything is prefixed `pg-` so it never collides with DaisyUI (btn, card,
+ * accent…). Colors come from the game night's theme as CSS variables set on
+ * the .pg-stage element (lib/party/theme.ts), default = Noriuto palette. */
+@theme inline {
+  --color-pg-bg: var(--pg-bg);
+  --color-pg-bg2: var(--pg-bg2);
+  --color-pg-panel: var(--pg-panel);
+  --color-pg-ink: var(--pg-text);
+  --color-pg-muted: var(--pg-muted);
+  --color-pg-accent: var(--pg-accent);
+  --color-pg-accent2: var(--pg-accent2);
+  --color-pg-good: var(--pg-good);
+  --color-pg-bad: var(--pg-bad);
+  --font-pg-display: var(--pg-display);
+  --font-pg-num: var(--pg-num);
+}
+
+/* Component and skin styles live in app/zaidimai/party.css (loaded only on game pages). */
