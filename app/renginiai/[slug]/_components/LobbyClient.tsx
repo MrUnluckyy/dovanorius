@@ -34,7 +34,6 @@ import AddManagedSheet from "./AddManagedSheet";
 import ManagedReveals from "./ManagedReveals";
 import { useManagedMembers } from "./useManagedMembers";
 import { useEventLive } from "./useEventLive";
-import PartyLobbyCard from "./PartyLobbyCard";
 import { EventLobbySkeleton } from "@/components/loaders/EventLobbySkeleton";
 import { OpenInAppNotice } from "@/components/events/OpenInAppNotice";
 
@@ -265,10 +264,6 @@ export default function LobbyClient({
 
       <section className="mt-4 empty:hidden">
         <GuestSeatCard user={user} slug={slug} eventId={event.id} />
-      </section>
-
-      <section className="mt-4 empty:hidden">
-        <PartyLobbyCard title={event.name} />
       </section>
 
       {/* One clear next step, chosen by where the event actually is. */}
