@@ -9,9 +9,31 @@ export type SampleRound = {
   items: { content: ItemContent; secret?: ItemSecret }[];
 };
 
+export type PackId = "christmas" | "nineties" | "lithuania" | "pop" | "funny";
+
+/** Ready-made programs offered when creating a game night. `skin` is the suggested look. */
+export const PACKS: { id: PackId; emoji: string; skin: "noriuto" | "nineties" | "sweater"; label: Record<Lang, string> }[] = [
+  { id: "christmas", emoji: "🎄", skin: "sweater", label: { lt: "Kalėdos", en: "Christmas" } },
+  { id: "nineties", emoji: "📼", skin: "nineties", label: { lt: "90-ieji", en: "The 90s" } },
+  { id: "lithuania", emoji: "🇱🇹", skin: "noriuto", label: { lt: "Lietuva", en: "Lithuania" } },
+  { id: "pop", emoji: "🎬", skin: "noriuto", label: { lt: "Pop kultūra", en: "Pop culture" } },
+  { id: "funny", emoji: "🤪", skin: "noriuto", label: { lt: "Linksmieji", en: "Just for laughs" } },
+];
+
 /** A ready-to-play evening (≈ 60–75 min for 8–12 people). Edit freely in the editor. */
+export function packRounds(lang: Lang, pack: PackId): SampleRound[] {
+  switch (pack) {
+    case "nineties": return ninetiesPack(lang);
+    case "lithuania": return lithuaniaPack(lang);
+    case "pop": return popPack(lang);
+    case "funny": return funnyPack(lang);
+    default: return christmasPack(lang);
+  }
+}
+
+/** The pack that best shows off a skin (theme preview). */
 export function samplePack(lang: Lang, skin: string = "noriuto"): SampleRound[] {
-  return skin === "nineties" ? ninetiesPack(lang) : christmasPack(lang);
+  return packRounds(lang, skin === "nineties" ? "nineties" : "christmas");
 }
 
 function christmasPack(lang: Lang): SampleRound[] {
@@ -193,7 +215,7 @@ function ninetiesPack(lang: Lang): SampleRound[] {
         },
         {
           content: { question: L("Pavadinimas „Tamagotchi“ sujungia japonišką žodį „kiaušinis“ ir angliškai skambantį ___.", "The name “Tamagotchi” blends the Japanese word for “egg” with ___.") },
-          secret: { answer: L("„watch“ (laikrodis)", "“watch”"), answers: ["watch", "laikrodis", "laikrodi", "uotchi"] },
+          secret: { answer: L("„watch“ (laikrodis)", "“watch”"), answers: ["watch", "laikrodis", "laikrodi", "uotchi", "watch (laikrodis)"] },
         },
       ],
     },
@@ -223,6 +245,286 @@ function ninetiesPack(lang: Lang): SampleRound[] {
       items: [
         { content: { prompt: L("Nufotografuok ką nors, kas 90-aisiais būtų buvę labai kieta!", "Photograph something that would have been really cool in the 90s!") } },
         { content: { prompt: L("Atkurk 90-ųjų grupės nuotrauką: visi į kadrą, rimti veidai!", "Recreate a 90s band photo: everyone in, serious faces!") } },
+      ],
+    },
+  ];
+}
+
+/** Lithuania: history, places, food, basketball. Every fact here is checkable. */
+function lithuaniaPack(lang: Lang): SampleRound[] {
+  const lt = lang === "lt";
+  const L = (a: string, b: string) => (lt ? a : b);
+  return [
+    {
+      game: "quiz",
+      title: L("Apšilimas: Lietuva", "Warm-up: Lithuania"),
+      items: [
+        { content: { question: L("Kuriais metais Lietuva įstojo į Europos Sąjungą?", "In which year did Lithuania join the European Union?"), options: ["1999", "2002", "2004", "2007"] }, secret: { correct: 2 } },
+        { content: { question: L("Kuris miestas tarpukariu buvo laikinoji sostinė?", "Which city was Lithuania's temporary capital between the wars?"), options: [L("Klaipėda", "Klaipėda"), L("Kaunas", "Kaunas"), L("Šiauliai", "Šiauliai"), L("Trakai", "Trakai")] }, secret: { correct: 1 } },
+        { content: { question: L("Kaip vadinasi aukščiausia Lietuvos kalva?", "What is the highest hill in Lithuania called?"), options: [L("Juozapinė", "Juozapinė"), L("Aukštojas", "Aukštojas"), L("Medvėgalis", "Medvėgalis"), L("Gedimino kalnas", "Gediminas Hill")] }, secret: { correct: 1 } },
+        { content: { question: L("Kiek kartų Lietuvos vyrų krepšinio rinktinė tapo Europos čempione?", "How many times have Lithuania's men won the EuroBasket?"), options: ["1", "2", "3", "4"] }, secret: { correct: 2 } },
+        { content: { question: L("Kuriais metais Lietuva pirmą kartą dalyvavo „Eurovizijoje“?", "In which year did Lithuania first take part in Eurovision?"), options: ["1994", "1999", "2001", "2006"] }, secret: { correct: 0 } },
+      ],
+    },
+    {
+      game: "emoji",
+      title: L("Lietuva jaustukais", "Lithuania in emoji"),
+      items: [
+        { content: { emojis: "🥔🎈🥓" }, secret: { answers: ["Cepelinai", "cepelinas", "didžkukuliai", "zeppelins", "zeppelin"] } },
+        { content: { emojis: "🌳🍰🔥" }, secret: { answers: ["Šakotis", "sakotis", "tree cake", "šakočiai"] } },
+        { content: { emojis: "🏰🏝️🛶" }, secret: { answers: ["Trakų pilis", "Trakai", "Trakai castle", "Trakų salos pilis"] } },
+        { content: { emojis: "✝️✝️✝️⛰️" }, secret: { answers: ["Kryžių kalnas", "Hill of Crosses"] } },
+        { content: { emojis: "🩷🥣🥒🥶" }, secret: { answers: ["Šaltibarščiai", "cold beet soup", "cold borscht", "pink soup"] } },
+        { content: { emojis: "👸🐍🌲" }, secret: { answers: ["Eglė žalčių karalienė", "Eglė", "Egle the Queen of Serpents", "Queen of Serpents"] } },
+      ],
+    },
+    {
+      game: "most_likely",
+      title: L("Kas labiausiai tikėtina…", "Who's most likely to…"),
+      items: [
+        { content: { prompt: L("…per Jonines visą naktį ieškos paparčio žiedo?", "…spend all of Midsummer night looking for the fern flower?") } },
+        { content: { prompt: L("…valgytų cepelinus pusryčiams?", "…eat cepelinai for breakfast?") } },
+        { content: { prompt: L("…per krepšinio rungtynes rėks „Lietuva!“ garsiausiai?", "…shout “Lietuva!” loudest during a basketball game?") } },
+        { content: { prompt: L("…kasmet atostogaus Palangoje, nors žada išvykti į užsienį?", "…holiday in Palanga every year despite promising to go abroad?") } },
+      ],
+    },
+    {
+      game: "bluff",
+      title: L("Tikra ar išgalvota?", "Real or made up?"),
+      items: [
+        {
+          content: { question: L("Užupio respublikos konstitucijoje parašyta: „Šuo turi teisę būti ___“.", "The constitution of the Republic of Užupis says: “A dog has the right to be ___”.") },
+          secret: { answer: L("šunimi", "a dog"), answers: ["šunimi", "šuo", "šunim", "a dog", "dog"] },
+        },
+        {
+          content: { question: L("1995 m. Vilniuje atidengtas paminklas amerikiečių muzikantui ___.", "In 1995 Vilnius unveiled a monument to the American musician ___.") },
+          secret: { answer: "Frank Zappa", answers: ["Frank Zappa", "Frankas Zappa", "Zappa", "Frankui Zappai"] },
+        },
+        {
+          content: { question: L("1992 m. olimpiadoje Lietuvos krepšininkų marškinėlius rėmė roko grupė ___.", "At the 1992 Olympics, the Lithuanian basketball team's T-shirts were sponsored by the rock band ___.") },
+          secret: { answer: "Grateful Dead", answers: ["Grateful Dead", "the Grateful Dead"] },
+        },
+        {
+          content: { question: L("Kalbininkai lietuvių kalbą dažnai lygina su senovine ___ kalba.", "Linguists often compare Lithuanian with the ancient ___ language.") },
+          secret: { answer: L("sanskrito", "Sanskrit"), answers: ["sanskrito", "sanskritas", "sanskrit"] },
+        },
+      ],
+    },
+    {
+      game: "estimate",
+      title: L("Spėk skaičių", "Guess the number"),
+      items: [
+        { content: { question: L("Kiek metrų aukščio Vilniaus televizijos bokštas?", "How tall is the Vilnius TV Tower, in metres?"), unit: "m" }, secret: { answer: 326 } },
+        { content: { question: L("Kuriais metais Vilnius pirmą kartą paminėtas Gedimino laiškuose?", "In which year was Vilnius first mentioned, in Gediminas' letters?") }, secret: { answer: 1323 } },
+        { content: { question: L("Kiek kilometrų ilgio yra visa Kuršių nerija?", "How long is the whole Curonian Spit, in km?"), unit: "km" }, secret: { answer: 98 } },
+        { content: { question: L("Koks Lietuvos plotas kvadratiniais kilometrais?", "What is Lithuania's area in square kilometres?"), unit: "km²" }, secret: { answer: 65300 } },
+      ],
+    },
+    {
+      game: "race",
+      title: L("Lenktynės į pajūrį", "Race to the seaside"),
+      config: { taps: 80, seconds: 30 },
+      items: [{ content: { label: L("Kas pirmas į Palangą! 🏖️", "First one to Palanga! 🏖️") } }],
+    },
+    {
+      game: "draw",
+      title: L("Piešiame Lietuvą", "Draw Lithuania"),
+      items: [
+        { content: {}, secret: { answers: [L("Gandras", "Stork"), "gandras", "gandrai", "stork", "baltasis gandras"] } },
+        { content: {}, secret: { answers: [L("Cepelinas", "Cepelinas"), "cepelinas", "cepelinai", "zeppelin", "didžkukulis"] } },
+        { content: {}, secret: { answers: [L("Gintaras", "Amber"), "gintaras", "gintarai", "amber"] } },
+        { content: {}, secret: { answers: [L("Krepšinis", "Basketball"), "krepšinis", "krepšinio kamuolys", "kamuolys", "basketball"] } },
+      ],
+    },
+    {
+      game: "photo",
+      title: L("Foto medžioklė", "Photo hunt"),
+      config: { seconds: 120, vote_seconds: 40 },
+      items: [
+        { content: { prompt: L("Nufotografuok patį lietuviškiausią daiktą šiame kambaryje!", "Photograph the most Lithuanian thing in this room!") } },
+        { content: { prompt: L("Grupinė nuotrauka: krepšinio rinktinės pergalės poza!", "Group photo: the national basketball team's victory pose!") } },
+      ],
+    },
+  ];
+}
+
+/** Pop culture: films, series, music, games. Every fact here is checkable. */
+function popPack(lang: Lang): SampleRound[] {
+  const lt = lang === "lt";
+  const L = (a: string, b: string) => (lt ? a : b);
+  return [
+    {
+      game: "quiz",
+      title: L("Apšilimas: pop kultūra", "Warm-up: pop culture"),
+      items: [
+        { content: { question: L("Kaip vadinasi Hario Poterio burtų mokykla?", "What is Harry Potter's school of witchcraft and wizardry called?"), options: [L("Hogvartsas", "Hogwarts"), L("Durmstrangas", "Durmstrang"), L("Beauxbatons", "Beauxbatons"), L("Ilvermornis", "Ilvermorny")] }, secret: { correct: 0 } },
+        { content: { question: L("Kuri šalis laimėjo „Euroviziją“ 2024 m.?", "Which country won Eurovision 2024?"), options: [L("Kroatija", "Croatia"), L("Šveicarija", "Switzerland"), L("Ukraina", "Ukraine"), L("Italija", "Italy")] }, secret: { correct: 1 } },
+        { content: { question: L("Kuris serialas: žaidėjai žaliais sportiniais kostiumais žaidžia vaikiškus žaidimus dėl pinigų?", "Which series has players in green tracksuits playing children's games for money?"), options: ["Squid Game", "Money Heist", "Wednesday", "Alice in Borderland"] }, secret: { correct: 0 } },
+        { content: { question: L("Kuris piktadarys sako „I am inevitable“?", "Which villain says “I am inevitable”?"), options: [L("Lokis", "Loki"), L("Tanosas", "Thanos"), L("Darthas Veideris", "Darth Vader"), L("Ultronas", "Ultron")] }, secret: { correct: 1 } },
+        { content: { question: L("Kaip vadinosi Taylor Swift 2023–2024 m. koncertinis turas?", "What was Taylor Swift's 2023–2024 concert tour called?"), options: ["The Eras Tour", "Reputation Tour", "1989 World Tour", "Lover Fest"] }, secret: { correct: 0 } },
+      ],
+    },
+    {
+      game: "song",
+      title: L("Atspėk hitą", "Name that hit"),
+      config: { seconds: 25 },
+      items: [
+        { content: { youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", start: 43, clip: 15, options: ["Never Gonna Give You Up", "Together Forever", "Take On Me", "Don't You Want Me"] }, secret: { correct: 0 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=9bZkp7q19f0", start: 65, clip: 15, options: ["Gentleman", "Gangnam Style", "Dynamite", "Fantastic Baby"] }, secret: { correct: 1 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=OPf0YbXqDm0", start: 20, clip: 15, options: ["24K Magic", "Treasure", "Uptown Funk", "Get Lucky"] }, secret: { correct: 2 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=kJQP7kiw5Fk", start: 60, clip: 15, options: ["Bailando", "Despacito", "Mi Gente", "Gasolina"] }, secret: { correct: 1 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=fJ9rUzIMcZQ", start: 2, clip: 15, options: ["We Will Rock You", "Don't Stop Me Now", "Bohemian Rhapsody", "Somebody to Love"] }, secret: { correct: 2 } },
+      ],
+    },
+    {
+      game: "emoji",
+      title: L("Kino vakaras", "Movie night"),
+      items: [
+        { content: { emojis: "🧙‍♂️💍🌋" }, secret: { answers: ["Žiedų valdovas", "The Lord of the Rings", "Lord of the Rings"] } },
+        { content: { emojis: "🍫🏭🎩" }, secret: { answers: ["Čarlis ir šokolado fabrikas", "Charlie and the Chocolate Factory", "Willy Wonka", "Wonka"] } },
+        { content: { emojis: "👻🚫🔫" }, secret: { answers: ["Vaiduoklių medžiotojai", "Ghostbusters"] } },
+        { content: { emojis: "🧪👨‍🏫🚐💰" }, secret: { answers: ["Bręstantis blogis", "Breaking Bad"] } },
+        { content: { emojis: "👱‍♀️🩷👠🏖️" }, secret: { answers: ["Barbė", "Barbie"] } },
+        { content: { emojis: "🕷️🧑🏙️" }, secret: { answers: ["Žmogus-voras", "Žmogus voras", "Spider-Man", "Spiderman"] } },
+      ],
+    },
+    {
+      game: "bluff",
+      title: L("Užkulisių faktai", "Behind the scenes"),
+      items: [
+        {
+          content: { question: L("Peliukas Mikis iš pradžių turėjo vadintis ___.", "Mickey Mouse was originally going to be called ___.") },
+          secret: { answer: L("Mortimeris", "Mortimer"), answers: ["Mortimeris", "Mortimer", "Mortimer Mouse"] },
+        },
+        {
+          content: { question: L("Pirmasis „YouTube“ vaizdo įrašas (2005 m.) nufilmuotas ___.", "The first YouTube video (2005) was filmed at ___.") },
+          secret: { answer: L("zoologijos sode", "the zoo"), answers: ["zoologijos sode", "zoo", "zoosode", "the zoo", "a zoo"] },
+        },
+        {
+          content: { question: L("„Pac-Man“ forma įkvėpta ___, iš kurios išimtas vienas gabalas.", "Pac-Man's shape was inspired by a ___ with one slice missing.") },
+          secret: { answer: L("picos", "pizza"), answers: ["picos", "pica", "pizza"] },
+        },
+      ],
+    },
+    {
+      game: "estimate",
+      title: L("Spėk skaičių", "Guess the number"),
+      items: [
+        { content: { question: L("Kuriais metais pasirodė pirmasis „Žvaigždžių karų“ filmas?", "In which year was the first Star Wars film released?") }, secret: { answer: 1977 } },
+        { content: { question: L("Kiek metų buvo Leonardo DiCaprio, kai jis pagaliau gavo „Oskarą“?", "How old was Leonardo DiCaprio when he finally won an Oscar?") }, secret: { answer: 41 } },
+        { content: { question: L("Kiek minučių trunka filmas „Titanikas“?", "How many minutes long is the film Titanic?"), unit: "min" }, secret: { answer: 194 } },
+      ],
+    },
+    {
+      game: "most_likely",
+      title: L("Kas labiausiai tikėtina…", "Who's most likely to…"),
+      items: [
+        { content: { prompt: L("…pažiūrės visą sezoną per vieną naktį?", "…binge a whole season in one night?") } },
+        { content: { prompt: L("…atpažins dainą iš pirmų trijų sekundžių?", "…recognise a song from the first three seconds?") } },
+        { content: { prompt: L("…pirmas iškristų iš realybės šou?", "…be the first one voted off a reality show?") } },
+        { content: { prompt: L("…verks per animacinį filmą?", "…cry during an animated film?") } },
+      ],
+    },
+    {
+      game: "draw",
+      title: L("Piešiame herojus", "Draw the characters"),
+      items: [
+        { content: {}, secret: { answers: [L("Šrekas", "Shrek"), "šrekas", "shrek"] } },
+        { content: {}, secret: { answers: ["Pac-Man", "pacman", "pakmenas", "pacmanas"] } },
+        { content: {}, secret: { answers: [L("Minionas", "Minion"), "minionas", "minionai", "minion", "minions"] } },
+        { content: {}, secret: { answers: ["Pikachu", "pikačiu", "pikachu", "pokemonas", "pokemon"] } },
+      ],
+    },
+    {
+      game: "photo",
+      title: L("Foto medžioklė", "Photo hunt"),
+      config: { seconds: 120, vote_seconds: 40 },
+      items: [
+        { content: { prompt: L("Atkurk garsaus filmo plakatą!", "Recreate a famous film poster!") } },
+        { content: { prompt: L("Albumo viršelis: jūs – nauja pop grupė!", "Album cover: you're a brand-new pop band!") } },
+      ],
+    },
+  ];
+}
+
+/** Just for laughs: weird-but-true facts and silly prompts. Every fact here is checkable. */
+function funnyPack(lang: Lang): SampleRound[] {
+  const lt = lang === "lt";
+  const L = (a: string, b: string) => (lt ? a : b);
+  return [
+    {
+      game: "quiz",
+      title: L("Keista, bet tiesa", "Weird but true"),
+      items: [
+        { content: { question: L("Kuris gyvūnas negali šokti?", "Which animal can't jump?"), options: [L("Dramblys", "Elephant"), L("Kengūra", "Kangaroo"), L("Ožka", "Goat"), L("Katė", "Cat")] }, secret: { correct: 0 } },
+        { content: { question: L("Kiek širdžių turi aštuonkojis?", "How many hearts does an octopus have?"), options: ["1", "2", "3", "8"] }, secret: { correct: 2 } },
+        { content: { question: L("Kokios spalvos yra baltojo lokio oda?", "What colour is a polar bear's skin?"), options: [L("Balta", "White"), L("Rožinė", "Pink"), L("Juoda", "Black"), L("Pilka", "Grey")] }, secret: { correct: 2 } },
+        { content: { question: L("Koks yra Škotijos nacionalinis gyvūnas?", "What is Scotland's national animal?"), options: [L("Liūtas", "Lion"), L("Elnias", "Stag"), L("Vienaragis", "Unicorn"), L("Erelis", "Eagle")] }, secret: { correct: 2 } },
+        { content: { question: L("Kuris iš šių botaniškai yra uoga?", "Which of these is botanically a berry?"), options: [L("Braškė", "Strawberry"), L("Bananas", "Banana"), L("Avietė", "Raspberry"), L("Vyšnia", "Cherry")] }, secret: { correct: 1 } },
+      ],
+    },
+    {
+      game: "most_likely",
+      title: L("Kas labiausiai tikėtina…", "Who's most likely to…"),
+      items: [
+        { content: { prompt: L("…nusiųs žinutę ne tam žmogui?", "…send a text to the wrong person?") } },
+        { content: { prompt: L("…juoksis iš savo anekdoto dar jo nepabaigęs?", "…laugh at their own joke before finishing it?") } },
+        { content: { prompt: L("…mokytoją pavadins „mama“?", "…call the teacher “mum”?") } },
+        { content: { prompt: L("…ilgiausiai išgyvens zombių apokalipsę?", "…survive the zombie apocalypse the longest?") } },
+        { content: { prompt: L("…užmigs pirmas šį vakarą?", "…fall asleep first tonight?") } },
+      ],
+    },
+    {
+      game: "bluff",
+      title: L("Melas ar tiesa?", "Fib or fact?"),
+      items: [
+        {
+          content: { question: L("Vombatų išmatos yra ___ formos.", "Wombat poo is shaped like a ___.") },
+          secret: { answer: L("kubo", "cube"), answers: ["kubo", "kubas", "kubeliai", "kubelio", "cube", "cubes", "kubiukai"] },
+        },
+        {
+          content: { question: L("Jūrų ūdros miegodamos laikosi už ___, kad nenuplauktų viena nuo kitos.", "Sea otters hold ___ while they sleep so they don't drift apart.") },
+          secret: { answer: L("rankų", "hands"), answers: ["rankų", "rankos", "letenų", "letenos", "hands", "paws"] },
+        },
+        {
+          content: { question: L("Burbuliukinė plėvelė iš pradžių buvo kuriama kaip ___.", "Bubble wrap was originally invented as ___.") },
+          secret: { answer: L("sienų tapetai", "wallpaper"), answers: ["sienų tapetai", "tapetai", "tapetas", "wallpaper", "textured wallpaper"] },
+        },
+      ],
+    },
+    {
+      game: "estimate",
+      title: L("Spėk skaičių", "Guess the number"),
+      items: [
+        { content: { question: L("Kiek dešrainių per 10 minučių suvalgė Nathan's konkurso rekordininkas Joey Chestnut?", "How many hot dogs did Joey Chestnut eat in 10 minutes to set the Nathan's contest record?") }, secret: { answer: 76 } },
+        { content: { question: L("Kiek minučių truko trumpiausias istorijoje karas (Anglija prieš Zanzibarą, 1896 m.)?", "How many minutes did history's shortest war last (Britain vs Zanzibar, 1896)?"), unit: "min" }, secret: { answer: 38 } },
+        { content: { question: L("Kiek valandų per parą vidutiniškai miega koala?", "How many hours a day does a koala sleep on average?"), unit: L("val.", "h") }, secret: { answer: 20 } },
+      ],
+    },
+    {
+      game: "race",
+      title: L("Skubios lenktynės", "Urgent race"),
+      config: { taps: 80, seconds: 30 },
+      items: [{ content: { label: L("Kas pirmas į tualetą! 🚽", "First one to the toilet! 🚽") } }],
+    },
+    {
+      game: "draw",
+      title: L("Kvaili piešiniai", "Silly sketches"),
+      items: [
+        { content: {}, secret: { answers: [L("Vienaragis", "Unicorn"), "vienaragis", "unicorn"] } },
+        { content: {}, secret: { answers: [L("Tualetinis popierius", "Toilet paper"), "tualetinis popierius", "tualetinis", "toilet paper", "toilet roll"] } },
+        { content: {}, secret: { answers: [L("Pingvinas", "Penguin"), "pingvinas", "penguin"] } },
+        { content: {}, secret: { answers: [L("Ananasas", "Pineapple"), "ananasas", "pineapple"] } },
+      ],
+    },
+    {
+      game: "photo",
+      title: L("Foto medžioklė", "Photo hunt"),
+      config: { seconds: 120, vote_seconds: 40 },
+      items: [
+        { content: { prompt: L("Tavo dramatiškiausia veido išraiška!", "Your most dramatic face!") } },
+        { content: { prompt: L("Pastatyk skulptūrą iš daiktų ant stalo!", "Build a sculpture out of things on the table!") } },
+        { content: { prompt: L("Nufotografuok daiktą, kuris atrodo, lyg turėtų veidą!", "Photograph an object that looks like it has a face!") } },
       ],
     },
   ];
