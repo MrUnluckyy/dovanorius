@@ -24,6 +24,7 @@ async function freshDb() {
   await db.exec(read("../migrations/20261127140000_party_song.sql"));
   await db.exec(read("../migrations/20261127150000_party_items_visibility_fix.sql"));
   await db.exec(read("../migrations/20261127160000_party_open_vote_atomic.sql"));
+  await db.exec(read("../migrations/20261206120000_party_characters.sql"));
   return db;
 }
 
@@ -299,4 +300,24 @@ test("version bumps; leaderboard + per-round points for owner and players", asyn
   assert.deepEqual(board.map((x) => [x.display_name, Number(x.points), Number(x.rank)]), [["A", 700, 1], ["B", 300, 2]]);
   assert.equal((await as(db, OWNER, async () => (await db.query(`select * from party_round_points($1)`, [s.id])).rows)).length, 2);
   assert.equal((await as(db, 3, async () => (await db.query(`select * from party_leaderboard($1)`, [s.id])).rows)).length, 0);
+});
+
+test("characters: one per game night, shown as taken before joining, freed when kicked", async () => {
+  const db = await freshDb();
+  const { s } = await setup(db, { avatarMode: "emoji" });
+  const pick = (n, c, name = `P${n}`) => one(db, n, `select party_join($1, $2, 'character', $3) as r`, [s.code, name, c]);
+  const taken = async (n) => (await one(db, n, `select party_peek($1) as p`, [s.code])).p.taken;
+  assert.equal((await pick(1, "fox")).r.ok, true);
+  assert.deepEqual(await taken(2), ["fox"]);
+  assert.deepEqual(await taken(1), [], "your own pick is not 'taken' for you");
+  assert.match(await err(pick(2, "fox")), /avatar_taken/);
+  assert.equal((await pick(2, "owl")).r.ok, true);
+  assert.equal((await pick(1, "fox", "Renamed")).r.ok, true, "re-joining with your own character");
+  assert.match(await err(pick(1, "owl")), /avatar_taken/, "can't switch onto someone else's");
+  assert.match(await err(pick(3, "Fox!")), /bad_avatar/);
+  assert.match(await err(one(db, 3, `select party_join($1, 'X', 'photo', 'avatars/x.jpg')`, [s.code])), /bad_avatar/, "mode 'emoji' = characters only");
+  assert.equal((await join(db, 3, s.code)).r.ok, true, "old emoji joins keep working");
+  await one(db, OWNER, `update party_players set kicked = true where user_id = $1 returning 1`, [uid(1)]);
+  assert.deepEqual(await taken(4), ["owl"]);
+  assert.equal((await pick(4, "fox")).r.ok, true, "a kicked player's character is free again");
 });

@@ -47,7 +47,7 @@ export function DesktopExtras({ d }: { d: T }) {
       {icons.map(([e, label]) => (
         <div key={label} className="pg-icon">
           <span className="text-5xl leading-none">{e}</span>
-          <span className="pg-icon-label">{label}</span>
+          <span className="pg-icon-label">{label.replaceAll("_", "_\u200b")}</span>
         </div>
       ))}
     </div>

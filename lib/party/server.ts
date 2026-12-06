@@ -4,7 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import type { SessionRow, Theme, AvatarMode, Status } from "@/lib/party/types";
 
 /** What anyone with the code may know before joining (party_peek). */
-export type PartyPeek = { id: string; code: string; title: string; year: number; theme: Theme; avatar_mode: AvatarMode; status: Status };
+export type PartyPeek = { id: string; code: string; title: string; year: number; theme: Theme; avatar_mode: AvatarMode; status: Status; /** characters other players already hold */ taken?: string[] };
 
 export type PartyContext = {
   user: User | null;

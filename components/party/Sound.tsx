@@ -4,19 +4,24 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Live } from "@/lib/party/live";
 import type { T } from "@/lib/party/i18n";
 import { msLeft } from "@/lib/party/clock";
-import { onSoundChange, play, resumeIfEnabled, setSound, soundEnabled } from "@/lib/party/sound";
+import { onSoundChange, play, resumeIfEnabled, setSound, soundState, type SoundState } from "@/lib/party/sound";
 
-export function useSoundOn() {
-  return useSyncExternalStore(onSoundChange, soundEnabled, () => false);
+export function useSoundState(): SoundState {
+  return useSyncExternalStore(onSoundChange, soundState, () => "off");
 }
 
-/** Speaker toggle for the TV (90s: lives in the system tray). */
+/**
+ * Speaker toggle for the TV (90s: lives in the system tray).
+ * After a reload the browser keeps audio muted until the first click, so a
+ * remembered "on" shows as "blocked" and a click wakes it rather than turning it off.
+ */
 export function SoundToggle({ d }: { d: T }) {
-  const on = useSoundOn();
+  const state = useSoundState();
+  const label = state === "on" ? d.soundOn : state === "blocked" ? d.soundBlocked : d.soundOff;
   return (
-    <button type="button" className="pg-tray-btn" onClick={() => setSound(!on)} aria-pressed={on} title={on ? d.soundOn : d.soundOff}>
-      <span aria-hidden>{on ? "🔊" : "🔇"}</span>
-      <span className="sr-only">{d.sound}</span>
+    <button type="button" className="pg-tray-btn" data-state={state} onClick={() => setSound(state !== "on")} aria-pressed={state === "on"} title={label}>
+      <span aria-hidden>{state === "on" ? "🔊" : state === "blocked" ? "🔈" : "🔇"}</span>
+      {state === "blocked" ? <span className="pg-tray-hint">{d.soundBlocked}</span> : <span className="sr-only">{d.sound}</span>}
     </button>
   );
 }

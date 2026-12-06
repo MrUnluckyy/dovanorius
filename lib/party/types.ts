@@ -1,7 +1,8 @@
 export type GameKind = "quiz" | "most_likely" | "bluff" | "draw" | "race" | "estimate" | "photo" | "emoji" | "song";
 export type Phase = "lobby" | "intro" | "answer" | "vote" | "reveal" | "scores" | "podium";
 export type Status = "draft" | "lobby" | "live" | "paused" | "finished";
-export type AvatarKind = "emoji" | "photo";
+/** "character" = a drawn character id (components/party/characters.tsx); "emoji" is legacy */
+export type AvatarKind = "emoji" | "photo" | "character";
 export type AvatarMode = "emoji" | "photo" | "either";
 
 export type Theme = {

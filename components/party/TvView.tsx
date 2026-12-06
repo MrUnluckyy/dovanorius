@@ -12,10 +12,12 @@ import { msLeft } from "@/lib/party/clock";
 import { ReactionLayer } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
 import { Assistant, DesktopExtras, Garland, PauseScreen, TvOverlay } from "@/components/party/Nineties";
+import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** The whole big screen for any skin. Pure: everything comes from `live` (real or a preview mock). */
 export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode }) {
   useTick(500);
+  const iconRows = useIconRows();
   const ev = live.event;
   if (!ev) return null;
   const skin = skinOf(ev.theme);
@@ -38,7 +40,7 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
     const icons = <PlayerIcons players={active} online={live.online} />;
     // desktop icons fill columns of six from the left, like a real desktop; the window moves over
     if (nineties) desktop = <><div className="pg-desktop-icons">{icons}</div><DesktopExtras d={d} /></>;
-    iconCols = nineties ? Math.max(1, Math.ceil(active.length / 6)) : 0;
+    iconCols = nineties ? Math.max(1, Math.ceil(active.length / iconRows)) : 0;
     body = (
       <div className="grid w-full grid-cols-[auto_1fr] items-center gap-14">
         <div className="flex flex-col items-center gap-4">
@@ -105,10 +107,11 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
 
   return (
     <ThemeRoot theme={ev.theme} className="cursor-default">
+      <Ambient on={ev.phase === "lobby" || ev.phase === "intro" || ev.phase === "scores" || ev.status === "draft"} />
       <Garland count={26} />
       <TvOverlay d={d} />
-      {desktop}
-      <div className="pg-tv" style={iconCols ? ({ "--pg-icon-cols": iconCols } as React.CSSProperties) : undefined} data-desktop={iconCols || undefined}>
+      <div style={{ "--pg-icon-rows": iconRows } as React.CSSProperties}>{desktop}</div>
+      <div className="pg-tv" style={iconCols ? ({ "--pg-icon-cols": iconCols, "--pg-icon-rows": iconRows } as React.CSSProperties) : undefined} data-desktop={iconCols || undefined}>
         <header className="pg-tv-bar">
           {nineties ? (
             <>
@@ -140,6 +143,21 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
       {live.connection === "reconnecting" && <div className="fixed inset-x-0 top-0 z-50 bg-pg-bad py-1 text-center text-white">{d.connection}</div>}
     </ThemeRoot>
   );
+}
+
+/**
+ * How many desktop icons fit in a column: the screen minus the garland, the
+ * taskbar and the VHS date in the bottom-left corner (~117px per icon).
+ */
+function useIconRows() {
+  const [rows, setRows] = useState(6);
+  useEffect(() => {
+    const fit = () => setRows(Math.max(2, Math.min(8, Math.floor((window.innerHeight - 190) / 117))));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return rows;
 }
 
 /** Players as icons; the newest one is "selected" (90s desktop) / highlighted. */
@@ -183,7 +201,7 @@ export function Podium({ rows, title, thanks }: { rows: LeaderRow[]; title: stri
             <div key={r.user_id} className="pg-rise flex w-64 flex-col items-center gap-3" style={{ animationDelay: `${[1200, 2400, 0][i]}ms` }}>
               <Avatar kind={r.avatar_kind} value={r.avatar} size={idx === 0 ? 150 : 110} />
               <Fit max={30} min={16} className="w-full text-center font-bold">{r.display_name}</Fit>
-              <div className="pg-num text-3xl">{r.points}</div>
+              <CountUp value={r.points} className="text-3xl" />
               <div className={`pg-answer pg-answer-${idx} w-full items-start justify-center pt-4 ${heights[i]}`}>
                 <span className="pg-num text-7xl">{idx + 1}</span>
               </div>

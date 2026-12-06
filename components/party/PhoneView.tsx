@@ -10,6 +10,7 @@ import { ReactionBar } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
 import { itemKey } from "@/components/party/games/common";
 import { Garland, PauseScreen } from "@/components/party/Nineties";
+import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** One player's phone for any skin. Pure: everything comes from `live` (real or a preview mock). */
 export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; userId: string; code: string; top?: React.ReactNode }) {
@@ -28,7 +29,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
   if (ev.phase === "lobby") {
     body = (
       <div className="flex flex-col items-center gap-5">
-        {me && <Avatar kind={me.avatar_kind} value={me.avatar} size={128} className="pg-pop" />}
+        {me && <span className="pg-pop"><Avatar kind={me.avatar_kind} value={me.avatar} size={128} className="pg-idle" /></span>}
         <Fit max={44} min={22} className="pg-title w-full text-center">{me?.display_name}</Fit>
         <p className="text-lg">{d.waitingStart}</p>
         <div className="flex flex-wrap justify-center gap-2">
@@ -57,7 +58,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
       <div className="flex flex-col items-center gap-3">
         <div className="font-bold opacity-80">{ev.phase === "podium" ? d.finalResults : d.scoreboard}</div>
         <div className="pg-title pg-pop text-[7rem]">{myRow ? `#${myRow.rank}` : "…"}</div>
-        <div className="text-2xl font-bold"><span className="pg-num text-5xl">{myRow?.points ?? 0}</span> {d.points}</div>
+        <div className="text-2xl font-bold"><CountUp value={myRow?.points ?? 0} className="text-5xl" /> {d.points}</div>
         {ev.phase === "podium" && <Fit as="p" max={36} min={20} className="pg-title mt-4 w-full text-center">{d.thanks}</Fit>}
         {ev.phase === "podium" && <Link className="pg-btn pg-btn-ghost" href={`/zaidimai/${code}/rezultatai`}>{d.finalResults}</Link>}
       </div>
@@ -68,13 +69,14 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
   const showReactions = ["lobby", "intro", "reveal", "scores", "podium"].includes(ev.phase);
   return (
     <ThemeRoot theme={ev.theme}>
+      <Ambient on={["lobby", "intro", "scores", "podium"].includes(ev.phase)} />
       <Garland count={9} />
       {top}
       <div className="pg-phone">
         <header className="pg-phone-bar">
           {me && <Avatar kind={me.avatar_kind} value={me.avatar} size={36} />}
           <span className="font-bold">{me?.display_name}</span>
-          <span className="ml-auto font-bold"><span className="pg-num text-2xl">{myRow?.points ?? 0}</span> {d.points}</span>
+          <span className="ml-auto font-bold"><CountUp value={myRow?.points ?? 0} className="text-2xl" /> {d.points}</span>
         </header>
         <Window title={title}>
           {showTimer && <div className="mb-4 w-full"><Countdown deadline={ev.phase_deadline} total={total} /></div>}
