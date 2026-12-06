@@ -6,6 +6,7 @@ import type { Live } from "@/lib/party/live";
 import type { T } from "@/lib/party/i18n";
 import type { PartyPlayer } from "@/lib/party/types";
 import { Avatar } from "@/components/party/ui";
+import { Burst, CountUp } from "@/components/party/Ambient";
 
 export type GameProps = { live: Live; d: T; me?: string | null };
 
@@ -54,8 +55,9 @@ export function AnsweredBar({ live, d, exclude = [] }: { live: Live; d: T; exclu
 export function MyPoints({ live, d, me }: GameProps) {
   const pts = me ? live.event?.state.reveal?.points?.[me] ?? 0 : 0;
   return (
-    <div className="pg-pop flex flex-col items-center gap-1">
-      <div className={`pg-num text-7xl font-bold ${pts > 0 ? "text-pg-good" : "opacity-60"}`}>{pts > 0 ? `+${pts}` : "0"}</div>
+    <div className="pg-pop relative flex flex-col items-center gap-1">
+      {pts > 0 && <Burst />}
+      <div className={`pg-num text-7xl font-bold ${pts > 0 ? "text-pg-good" : "opacity-60"}`}>{pts > 0 ? <>+<CountUp value={pts} from={0} /></> : "0"}</div>
       <div className="opacity-70">{d.points}</div>
     </div>
   );
@@ -66,7 +68,7 @@ export function Waiting({ text }: { text: string }) {
   return (
     <div className="pg-card pg-dialog w-full px-6 py-7">
       <p className="text-lg font-semibold">{text}</p>
-      <div className="pg-progress w-40"><div className="pg-progress-fill" style={{ width: "100%", animation: "pg-blink 1.2s steps(2) infinite" }} /></div>
+      <span aria-hidden className="pg-dots"><i /><i /><i /></span>
     </div>
   );
 }

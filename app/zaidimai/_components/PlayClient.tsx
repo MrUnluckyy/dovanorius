@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import Link from "next/link";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { sb } from "@/lib/party/supabase";
@@ -12,6 +13,7 @@ import type { PartyPeek } from "@/lib/party/server";
 import type { AvatarKind, SessionRow } from "@/lib/party/types";
 import { Avatar, Centered, Fit, Loading, ThemeRoot, Window } from "@/components/party/ui";
 import { PhoneView } from "@/components/party/PhoneView";
+import { CHARACTERS, Character, characterOf } from "@/components/party/characters";
 
 type Props = {
   code: string;
@@ -117,21 +119,49 @@ async function ensureSession(captcha: React.RefObject<TurnstileInstance | null>)
   return anon.user.id;
 }
 
-function JoinForm({ code, peek, me, userId, d, onJoined }: {
-  code: string; peek: PartyPeek | null; me: Props["me"]; userId: string | null; d: T; onJoined: (uid: string) => void;
+function randomFree(taken: string[]) {
+  const free = CHARACTERS.filter((c) => !taken.includes(c.id));
+  const pool = free.length ? free : CHARACTERS;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
+/** Exported for the design preview (/zaidimai/perziura?view=join), which passes `preview` so nothing is fetched. */
+export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false }: {
+  code: string; peek: PartyPeek | null; me: Props["me"]; userId: string | null; d: T; onJoined: (uid: string) => void; preview?: boolean;
 }) {
   const mode = peek?.avatar_mode ?? "either";
   const canPhoto = mode !== "emoji";
-  const canEmoji = mode !== "photo";
+  const canChar = mode !== "photo";
+  const lang = useLocale() === "en" ? "en" : "lt";
   const captcha = useRef<TurnstileInstance>(null);
   const [name, setName] = useState(me.name);
   const [photo, setPhoto] = useState<string | null>(canPhoto ? me.avatarUrl : null);
-  const [kind, setKind] = useState<AvatarKind>(mode === "photo" || (canPhoto && me.avatarUrl) ? "photo" : "emoji");
-  const emojis = skinOf(peek?.theme).avatars;
-  const [emoji, setEmoji] = useState(() => emojis[Math.floor(Math.random() * emojis.length)]);
+  const [kind, setKind] = useState<AvatarKind>(mode === "photo" || (canPhoto && me.avatarUrl) ? "photo" : "character");
+  // characters other players hold: from the server render, then refreshed while this screen is open
+  const [taken, setTaken] = useState<string[]>(peek?.taken ?? []);
+  const [char, setChar] = useState(() => randomFree(peek?.taken ?? []));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const avatarValue = kind === "photo" ? photo : emoji;
+  const avatarValue = kind === "photo" ? photo : char;
+
+  const refreshTaken = async () => {
+    const { data } = await sb().rpc("party_peek", { p_code: code });
+    const list = (data as { taken?: string[] } | null)?.taken;
+    if (list) setTaken(list);
+  };
+  useEffect(() => {
+    if (!canChar || preview) return;
+    const id = setInterval(() => { if (!document.hidden) void refreshTaken(); }, 4000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canChar, code, preview]);
+  // someone else took mine while I was typing my name: move to a free one and say so
+  useEffect(() => {
+    if (kind === "character" && taken.includes(char)) {
+      setChar(randomFree(taken));
+      setErr(d.errors.avatar_taken);
+    }
+  }, [taken, char, kind, d]);
 
   if (!peek) {
     return <Centered><Window><p className="text-lg">{d.notStarted}</p></Window></Centered>;
@@ -170,6 +200,7 @@ function JoinForm({ code, peek, me, userId, d, onJoined }: {
       } catch (x) {
         setErr(errorText(d, x));
         setBusy(false);
+        if (String((x as { message?: string })?.message).includes("avatar_taken")) void refreshTaken();
       }
     }}>
       <div className="text-center">
@@ -178,7 +209,10 @@ function JoinForm({ code, peek, me, userId, d, onJoined }: {
         <p className="mt-2 text-pg-muted">{d.joinTitle}</p>
       </div>
       <div className="flex flex-col items-center gap-3">
-        <Avatar kind={kind} value={avatarValue ?? "❔"} size={112} className="ring-4 ring-pg-accent/60" />
+        <span key={avatarValue ?? "none"} className="pg-pop">
+          {avatarValue ? <Avatar kind={kind} value={avatarValue} size={112} className="pg-idle" /> : <span className="pg-avatar" style={{ width: 112, height: 112 }} />}
+        </span>
+        {kind === "character" && <span className="-mt-1 font-semibold">{characterOf(char)?.name[lang]}</span>}
         {canPhoto && (
           <label className={`pg-btn pg-btn-ghost ${busy ? "opacity-50" : ""}`}>
             📷 {busy ? d.uploading : photo ? d.retakePhoto : d.takePhoto}
@@ -186,14 +220,22 @@ function JoinForm({ code, peek, me, userId, d, onJoined }: {
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
           </label>
         )}
-        {canEmoji && (
+        {canChar && (
           <>
-            {canPhoto && <span className="text-sm text-pg-muted">{d.orEmoji}</span>}
-            <div className="grid grid-cols-10 gap-1">
-              {emojis.map((x) => (
-                <button type="button" key={x} onClick={() => { setEmoji(x); setKind("emoji"); }}
-                  className={`rounded-lg p-1 text-2xl ${kind === "emoji" && emoji === x ? "bg-pg-accent/40" : ""}`}>{x}</button>
-              ))}
+            <span className="text-sm text-pg-muted">{canPhoto ? d.orEmoji : d.pickCharacter}</span>
+            <div className="grid w-full grid-cols-6 gap-1.5" role="radiogroup" aria-label={d.pickCharacter}>
+              {CHARACTERS.map((c) => {
+                const isTaken = taken.includes(c.id);
+                const on = kind === "character" && char === c.id;
+                return (
+                  <button type="button" key={c.id} role="radio" aria-checked={on} disabled={isTaken}
+                    aria-label={isTaken ? `${c.name[lang]}, ${d.takenBy}` : c.name[lang]} title={c.name[lang]}
+                    onClick={() => { setChar(c.id); setKind("character"); setErr(""); }}
+                    className="pg-pick" data-on={on || undefined} data-taken={isTaken || undefined}>
+                    <Character id={c.id} size={52} blink={false} className="h-auto w-full" />
+                  </button>
+                );
+              })}
             </div>
           </>
         )}

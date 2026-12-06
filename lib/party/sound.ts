@@ -28,12 +28,20 @@ const SONGS = [JINGLE, DECK];
 const BEAT = 0.36; // seconds: slow and cosy
 
 const KEY = "pg-sound";
+const MUSIC_VOL = 0.07;
+const LOOKAHEAD = 1.2; // seconds of notes scheduled ahead; stopping cuts at most this much
 let ctx: AudioContext | null = null;
 let master: GainNode, music: GainNode, sfx: GainNode;
-let musicOn = false;
+/**
+ * Each play-through of the music gets its own bus. Stopping fades and
+ * disconnects that bus, which silences every note already scheduled on it,
+ * so toggling sound never stacks a second carol on top of the first.
+ */
+let bus: GainNode | null = null;
 let musicTimer: ReturnType<typeof setTimeout> | null = null;
 let ducked = false;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -41,14 +49,25 @@ export function soundEnabled(): boolean {
   try { return localStorage.getItem(KEY) === "on"; } catch { return false; }
 }
 
+/**
+ * "on": wanted and audible. "blocked": wanted, but the browser has not let
+ * audio start yet (no click since the page loaded). "off": not wanted.
+ */
+export type SoundState = "on" | "blocked" | "off";
+export function soundState(): SoundState {
+  if (!soundEnabled()) return "off";
+  return ctx?.state === "running" ? "on" : "blocked";
+}
+
 function ensure(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext();
+    ctx.onstatechange = notify;
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-    music = ctx.createGain(); music.gain.value = 0.05; music.connect(master);
+    music = ctx.createGain(); music.gain.value = ducked ? 0 : MUSIC_VOL; music.connect(master);
     sfx = ctx.createGain(); sfx.gain.value = 0.32; sfx.connect(master);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended") void ctx.resume().catch(() => { /* needs a gesture */ });
   return ctx;
 }
 
@@ -56,7 +75,7 @@ function ensure(): AudioContext {
 export function setSound(on: boolean) {
   try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* private mode */ }
   if (on) { ensure(); startMusic(); play("join"); } else stopMusic();
-  listeners.forEach((l) => l());
+  notify();
 }
 export function onSoundChange(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 
@@ -69,36 +88,52 @@ export function resumeIfEnabled() {
 export function duckMusic(on: boolean) {
   ducked = on;
   if (!ctx) return;
-  music.gain.cancelScheduledValues(ctx.currentTime);
-  music.gain.linearRampToValueAtTime(on ? 0 : 0.05, ctx.currentTime + 0.6);
+  const now = ctx.currentTime;
+  music.gain.cancelScheduledValues(now);
+  music.gain.setValueAtTime(music.gain.value, now);
+  music.gain.linearRampToValueAtTime(on ? 0 : MUSIC_VOL, now + 0.6);
 }
 
+/** Plays the carols in turn, scheduling a little ahead at a time. Idempotent. */
 function startMusic() {
-  if (musicOn || !ctx) return;
-  musicOn = true;
-  let song = 0;
-  const playSong = () => {
-    if (!musicOn || !ctx) return;
-    let t = ctx.currentTime + 0.1;
-    for (const [n, b] of SONGS[song % SONGS.length]) {
-      musicBox(hz(n + 12), t, b * BEAT);
+  if (bus || !ctx) return;
+  const c = ctx;
+  const myBus = c.createGain();
+  myBus.connect(music);
+  bus = myBus;
+  let song = 0, note = 0;
+  let t = c.currentTime + 0.15;
+  const pump = () => {
+    if (bus !== myBus) return; // stopped (or restarted) since
+    // while the tab is hidden or the context is suspended, time stands still: don't pile up notes
+    if (t < c.currentTime) t = c.currentTime + 0.05;
+    while (t < c.currentTime + LOOKAHEAD) {
+      const tune = SONGS[song % SONGS.length];
+      if (note >= tune.length) { song++; note = 0; t += 3; continue; } // a breath between carols
+      const [n, b] = tune[note++];
+      musicBox(myBus, hz(n + 12), t, b * BEAT);
       t += b * BEAT;
     }
-    const len = SONGS[song % SONGS.length].reduce((a, [, b]) => a + b * BEAT, 0);
-    song++;
-    musicTimer = setTimeout(playSong, (len + 3) * 1000); // a breath between carols
+    musicTimer = setTimeout(pump, 250);
   };
-  playSong();
+  pump();
 }
 
 function stopMusic() {
-  musicOn = false;
   if (musicTimer) clearTimeout(musicTimer);
+  musicTimer = null;
+  const old = bus;
+  bus = null;
+  if (!old || !ctx) return;
+  const now = ctx.currentTime;
+  old.gain.setValueAtTime(old.gain.value, now);
+  old.gain.linearRampToValueAtTime(0, now + 0.12);
+  setTimeout(() => old.disconnect(), 200);
 }
 
 /** A music-box tine: sine + a quiet octave, quick attack, long soft decay. */
-function musicBox(f: number, t: number, len: number) {
-  if (!ctx || ducked) return;
+function musicBox(out: GainNode, f: number, t: number, len: number) {
+  if (!ctx) return;
   for (const [mult, vol] of [[1, 1], [2, 0.18]] as const) {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
@@ -107,7 +142,7 @@ function musicBox(f: number, t: number, len: number) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.001, t + Math.max(0.6, len * 1.6));
-    o.connect(g).connect(music);
+    o.connect(g).connect(out);
     o.start(t);
     o.stop(t + Math.max(0.7, len * 1.7));
   }

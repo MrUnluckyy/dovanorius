@@ -1,5 +1,6 @@
 import type { Live } from "@/lib/party/live";
 import { SKINS, type SkinId } from "@/lib/party/theme";
+import { CHARACTERS } from "@/components/party/characters";
 import { samplePack } from "@/lib/party/samples";
 import { buildBluffOptions, score, DEFAULT_SECONDS } from "@/lib/party/engine/scoring";
 import type { GameKind, Item, LeaderRow, PartyPlayer, Phase, Round, SessionRow, Submission } from "@/lib/party/types";
@@ -23,13 +24,13 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
   const { skin, game, phase, lang, now } = opts;
   const at = (s: number) => new Date(now - 20_000 + s * 1000).toISOString();
   const players: PartyPlayer[] = NAMES.slice(0, 7).map((name, i) => ({
-    session_id: "preview", user_id: `u${i + 1}`, display_name: name, avatar_kind: "emoji",
-    avatar: SKINS[skin].avatars[i * 3 % SKINS[skin].avatars.length], kicked: false, joined_at: at(i),
+    session_id: "preview", user_id: `u${i + 1}`, display_name: name, avatar_kind: "character",
+    avatar: CHARACTERS[(i * 5 + (skin === "nineties" ? 1 : skin === "sweater" ? 2 : 0)) % CHARACTERS.length].id, kicked: false, joined_at: at(i),
   }));
   const ids = players.map((p) => p.user_id);
 
   const pack = samplePack(lang, skin);
-  const roundsData = PREVIEW_GAMES.map((g) => pack.find((r) => r.game === g) ?? samplePack(lang, "noriuto").find((r) => r.game === g)!);
+  const roundsData = PREVIEW_GAMES.map((g) => pack.find((r) => r.game === g) ?? samplePack(lang, "nineties").find((r) => r.game === g)!);
   const rounds: Round[] = roundsData.map((r, idx) => ({ id: `r${idx}`, session_id: "preview", idx, game: r.game, title: r.title, config: r.config ?? {} }));
   const round = rounds[PREVIEW_GAMES.indexOf(game)];
   const sample = roundsData[round.idx].items[0];

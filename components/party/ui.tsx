@@ -4,6 +4,8 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from "rea
 import { publicUrl } from "@/lib/party/supabase";
 import { msLeft } from "@/lib/party/clock";
 import { skinOf } from "@/lib/party/theme";
+import { Character } from "@/components/party/characters";
+import { CountUp } from "@/components/party/Ambient";
 import type { AvatarKind, LeaderRow, Theme } from "@/lib/party/types";
 
 /** Root of every game screen: picks the skin (party.css styles everything under it). */
@@ -36,6 +38,14 @@ export function Window({ title, urgent, children, className = "" }: { title?: st
 }
 
 export function Avatar({ kind, value, size = 48, online, className = "" }: { kind: AvatarKind; value: string; size?: number; online?: boolean; className?: string }) {
+  if (kind === "character") {
+    // the sticker brings its own disc; no skin frame around it
+    return (
+      <span className={`pg-avatar pg-avatar-char ${className}`} style={{ width: size, height: size }} data-offline={online === false || undefined}>
+        <Character id={value} size={size} blink={size >= 40} />
+      </span>
+    );
+  }
   return (
     <span className={`pg-avatar ${className}`} style={{ width: size, height: size }}>
       {kind === "photo" ? (
@@ -70,7 +80,10 @@ export function Countdown({ deadline, total, big = false }: { deadline: string |
       <div className={`pg-progress flex-1 ${big ? "min-w-72" : ""}`} data-urgent={urgent || undefined}>
         <div className="pg-progress-fill" style={{ width: `${frac * 100}%` }} />
       </div>
-      <span className={`pg-num font-bold ${big ? "text-5xl" : "text-2xl"} ${urgent ? "text-pg-bad" : ""}`}>{secs}</span>
+      <span className={`pg-num font-bold ${big ? "text-5xl" : "text-2xl"} ${urgent ? "text-pg-bad" : ""}`}>
+        {/* a new key each second re-runs the thump, only in the last five */}
+        <span key={urgent ? secs : "calm"} className={urgent && secs > 0 ? "pg-thump" : undefined}>{secs}</span>
+      </span>
     </div>
   );
 }
@@ -87,7 +100,7 @@ export function Leaderboard({ rows, highlight, limit = 12, big = false, online }
             <div className={`truncate font-bold ${big ? "text-3xl" : "text-lg"}`}>{r.display_name}</div>
             {big && <div className="pg-progress mt-2" style={{ height: 10 }}><div className="pg-progress-fill" style={{ width: `${(r.points / max) * 100}%` }} /></div>}
           </div>
-          <span className={`pg-num font-bold ${big ? "text-5xl" : "text-2xl"}`}>{r.points}</span>
+          <CountUp value={r.points} className={`font-bold ${big ? "text-5xl" : "text-2xl"}`} />
         </li>
       ))}
     </ol>
@@ -139,7 +152,14 @@ export function Fit({ children, max, min = 14, maxHeight, as = "div", className 
     return () => ro.disconnect();
   }, [children, max, min, maxHeight]);
   // "90-ųjų" must not break at its hyphen: use a non-breaking one inside words
-  const content = typeof children === "string" ? children.replace(/(\p{L}|\d)-(?=\p{L}|\d)/gu, "$1\u2011") : children;
+  // and a short last word ("Kalėdos '98") stays with the one before instead of sitting alone on a line
+  // (a no-wrap span, not U+00A0: display fonts without that glyph fall back to a much wider space)
+  let content: React.ReactNode = children;
+  if (typeof children === "string") {
+    const text = children.replace(/(\p{L}|\d)-(?=\p{L}|\d)/gu, "$1\u2011");
+    const m = /^([\s\S]*\s)?(\S+ \S{1,3})$/u.exec(text);
+    content = m ? <>{m[1] ?? ""}<span className="whitespace-nowrap">{m[2]}</span></> : text;
+  }
   return createElement(as, {
     ref, className: `pg-fit ${className}`,
     style: { fontSize: size, overflowWrap: "normal", wordBreak: "normal", minWidth: 0, maxWidth: "100%", ...style },
