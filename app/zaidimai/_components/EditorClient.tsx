@@ -15,6 +15,11 @@ import { GAMES } from "@/components/party/games";
 
 const GAME_LIST = Object.keys(GAMES) as GameKind[];
 
+/** Status dot next to the code: grey until people can join, green while open, red while playing. */
+const STATUS_DOT: Record<SessionRow["status"], string> = {
+  draft: "#b3aa9b", lobby: "#2f8f5b", live: "#c8463d", paused: "#e0b23f", finished: "#6b6357",
+};
+
 /** Organiser's editor for one game night: program (rounds + items + answers) and theme. */
 export function EditorClient({ sessionId, code }: { sessionId: string; code: string }) {
   const d = usePartyT();
@@ -34,21 +39,40 @@ export function EditorClient({ sessionId, code }: { sessionId: string; code: str
   return (
     <ThemeRoot theme={{ skin: "noriuto" }}>
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-5 p-4 md:p-6">
-        <header className="flex flex-wrap items-center gap-3">
-          <Link href="/zaidimai" className="text-pg-muted">← {d.backToGames}</Link>
-          <h1 className="font-pg-display text-4xl text-pg-accent2">{ev.theme.title || ev.title} {ev.year}</h1>
-          <span className="rounded-full bg-black/10 px-3 py-1 text-sm">{d.code} <b className="tracking-widest">{ev.code}</b> · {d.status[ev.status]}</span>
-          <div className="ml-auto flex flex-wrap gap-2">
-            {ev.status === "draft" && <button className="pg-btn py-2" onClick={async () => { await openLobby(ev.id); await reload(); }}>🚪 {d.openLobby}</button>}
-            <a className="pg-btn py-2" href={`${base}/tv`} target="_blank" rel="noreferrer">📺 {d.openTv}</a>
-            <Link className="pg-btn pg-btn-ghost py-2" href={`${base}/valdymas`}>🎛 {d.openRemote}</Link>
-            {ev.status !== "draft" && <button className="pg-btn pg-btn-ghost py-2" onClick={async () => { if (confirm(d.resetConfirm)) { await resetSession(ev.id); await reload(); } }}>↺ {d.reset}</button>}
+        <header className="flex flex-col gap-4">
+          <Link href="/zaidimai" className="w-fit text-[15px] text-pg-muted hover:text-pg-ink">← {d.backToGames}</Link>
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0 flex-1 basis-80">
+              <h1 className="pg-title text-balance !px-0 text-4xl md:text-5xl">{ev.theme.title || ev.title}</h1>
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-pg-muted">
+                <span className="pg-num">{ev.year}</span>
+                <span aria-hidden>·</span>
+                <span>{d.code} <b className="pg-num tracking-[0.12em] text-pg-ink">{ev.code}</b></span>
+                <span aria-hidden>·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: STATUS_DOT[ev.status] }} />
+                  {d.status[ev.status]}
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {ev.status === "draft" && <button className="pg-btn px-5 py-2.5 text-[15px]" onClick={async () => { await openLobby(ev.id); await reload(); }}>{d.openLobby}</button>}
+              <a className={`pg-btn px-5 py-2.5 text-[15px] ${ev.status === "draft" ? "pg-btn-ghost" : ""}`} href={`${base}/tv`} target="_blank" rel="noreferrer">{d.openTv}</a>
+              <Link className="pg-btn pg-btn-ghost px-5 py-2.5 text-[15px]" href={`${base}/valdymas`}>{d.openRemote}</Link>
+              {ev.status !== "draft" && (
+                <button className="px-2 py-2.5 text-[15px] font-semibold text-pg-muted underline-offset-4 hover:text-pg-bad hover:underline"
+                  onClick={async () => { if (confirm(d.resetConfirm)) { await resetSession(ev.id); await reload(); } }}>{d.reset}</button>
+              )}
+            </div>
           </div>
         </header>
         {locked && <p className="pg-card p-3">{d.editor.runningNote}</p>}
-        <nav className="flex gap-2">
+        <nav className="flex gap-6 border-b border-black/10" role="tablist">
           {(["program", "settings"] as const).map((x) => (
-            <button key={x} className={`pg-btn py-2 ${tab === x ? "" : "pg-btn-ghost"}`} onClick={() => setTab(x)}>{x === "program" ? `🎮 ${d.editor.program}` : `🎨 ${d.editor.settings}`}</button>
+            <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)}
+              className={`-mb-px border-b-[3px] pb-2.5 pt-1 text-[16px] font-bold transition-colors ${tab === x ? "border-pg-ink text-pg-ink" : "border-transparent text-pg-muted hover:text-pg-ink"}`}>
+              {x === "program" ? d.editor.program : d.editor.settings}
+            </button>
           ))}
         </nav>
         {tab === "settings" ? <Settings ev={ev} d={d} onSaved={reload} /> : <Program ev={ev} d={d} program={program} reload={reload} />}
