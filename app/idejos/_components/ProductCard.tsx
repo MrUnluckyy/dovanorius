@@ -117,7 +117,8 @@ export function ProductCard({
           </span>
         ) : null}
 
-        {/* Direct partners are small Lithuanian shops: say so, quietly. */}
+        {/* Direct partners are small Lithuanian SHOPS, not necessarily makers:
+            several resell foreign brands (Maileg, Djeco), so never "kūrėjas". */}
         {product.partnerId ? (
           <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-(--nr-ink)">
             {t("localMaker")}

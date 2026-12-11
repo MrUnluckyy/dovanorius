@@ -61,7 +61,7 @@ type Candidate = {
 };
 
 const PicksSchema = z.object({
-  picks: z.array(z.object({ product_id: z.string(), reason: z.string() })),
+  picks: z.array(z.object({ product_id: z.string(), name: z.string(), reason: z.string() })),
 });
 
 const SYSTEM = `You curate gift shelves for a Lithuanian gift app. You are given a recipient persona, example gifts that capture the right taste, and a list of catalogue candidates (Lithuanian product names).
@@ -70,6 +70,8 @@ Pick the products that genuinely suit this person, best first, up to max_picks.
 
 Rules:
 - Only use product_id values from the candidates. Never invent products.
+- For each pick, copy the candidate's "name" exactly into "name". The reason must describe THAT product.
+- Never claim an item is handmade, locally made or made by a Lithuanian maker unless its name says so.
 - AGE SAFETY is absolute: never pick anything unsuitable for the persona's age. No alcohol, no adult items, nothing with small parts for a baby or toddler.
 - Match the SPIRIT of the examples, not their literal words — they show the taste level expected, not a shopping list.
 - Reject filler. A shelf of 20 excellent gifts beats 40 padded ones, so return fewer picks rather than weak ones.
@@ -279,10 +281,20 @@ export async function refreshPersona(
   // insert — leaving that persona with an empty shelf, since the delete has
   // already run. First mention wins, as it carries the model's own ranking.
   const byId = new Set(candidates.map((c) => c.id));
+  const nameOf = new Map(candidates.map((c) => [c.id, fold(c.product_name)]));
   const seen = new Set<string>();
   const picks = (res.parsed_output?.picks ?? [])
     .filter((p) => {
       if (!byId.has(p.product_id) || seen.has(p.product_id)) return false;
+      // The model once paired a jacket's id with a matcha bowl's reason
+      // (2026-12-11). It must echo the name; a pick whose name doesn't match
+      // its id is dropped rather than shown with someone else's reason.
+      const want = nameOf.get(p.product_id) ?? "";
+      const got = fold(p.name);
+      if (!got || !(want.startsWith(got.slice(0, 24)) || got.startsWith(want.slice(0, 24)))) {
+        console.warn(`  dropped ${p.product_id}: name "${p.name}" does not match its id`);
+        return false;
+      }
       seen.add(p.product_id);
       return true;
     })
@@ -314,4 +326,14 @@ export async function refreshPersona(
     kept: picks.length,
     costUsd: usdCost(GIFT_MODEL, res.usage),
   };
+}
+
+/** Lowercase, unaccented, single-spaced: for comparing echoed names. */
+function fold(v: string | null | undefined): string {
+  return (v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
