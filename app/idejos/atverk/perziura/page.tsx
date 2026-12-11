@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: "NoriuTo - Atverk dovanas (peržiūra
  *   ?delay=8000   how long the fake model "thinks" (ms, default 7000)
  *   ?phase=reveal jump to intro | questions | thinking | deal | reveal | done
  *   ?name=Tomas   who the gifts are for
- *   ?view=picker  the "Kam ieškai dovanos?" screen, with fake people
+ *   ?mode=self    ideas for yourself: no questions, nine cards
+ *   ?view=picker  the "Kam ieškai dovanos?" screen, with fake people (&empty=1)
  */
 export default async function GiftRevealPreviewPage({
   searchParams,
@@ -21,13 +22,17 @@ export default async function GiftRevealPreviewPage({
     const p = (id: string, name: string, note: string | null = null) => ({ id, name, avatarUrl: null, note });
     return (
       <PersonPicker
-        santa={[p("00000000-0000-4000-8000-000000000001", "Tomas", "Kalėdos biure 2026")]}
-        people={["Rugilė", "Erikas", "Asta", "Mantas", "Ieva", "Jonas"].map((n, i) => p(`00000000-0000-4000-8000-00000000001${i}`, n))}
-        self="00000000-0000-4000-8000-000000000099"
-        types={[["mamai", "Mamai"], ["partneriui", "Partneriui"], ["draugei", "Draugei"], ["vyrui", "Vyrui"], ["moteriai", "Moteriai"], ["vaikui", "Vaikui"], ["paaugliui", "Paaugliui"], ["kudikiui", "Kūdikiui"], ["porai", "Porai"]].map(([slug, label]) => ({ slug, label }))}
+        santa={q.empty ? [] : [p("00000000-0000-4000-8000-000000000001", "Tomas", "Kalėdos biure 2026")]}
+        people={
+          q.empty
+            ? []
+            : ["Rugilė", "Erikas", "Asta", "Mantas", "Ieva", "Jonas", "Gabija", "Lukas"].map((n, i) =>
+                p(`00000000-0000-4000-8000-00000000001${i}`, n)
+              )
+        }
       />
     );
   }
   const delay = Math.min(Math.max(Number(q.delay) || 7000, 0), 60000);
-  return <PreviewClient delay={delay} phase={q.phase} name={q.name || "Tomas"} />;
+  return <PreviewClient delay={delay} phase={q.phase} name={q.name || "Tomas"} mode={q.mode === "self" ? "self" : "other"} />;
 }

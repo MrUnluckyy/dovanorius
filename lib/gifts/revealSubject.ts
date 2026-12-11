@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isRecipientKey, type RecipientKey } from "@/lib/discover/recipients";
 import type { RevealWish } from "./reveal";
 
 /**
@@ -9,7 +8,7 @@ import type { RevealWish } from "./reveal";
  */
 
 export type RevealSubject = {
-  key: string; // user:<uuid> | for:<recipient>
+  key: string; // user:<uuid>
   name: string;
   avatarUrl: string | null;
   wishes: RevealWish[];
@@ -17,32 +16,6 @@ export type RevealSubject = {
 };
 
 const MAX_BOARDS = 6;
-
-/** Recipient types offered when there is no list ("Kažkam kitam"). */
-export const FREE_RECIPIENTS: RecipientKey[] = ["mom", "partner", "friend", "man", "woman", "kid", "teen", "baby", "couple"];
-
-const RECIPIENT_LT: Record<RecipientKey, string> = {
-  self: "Sau",
-  woman: "Moteriai",
-  man: "Vyrui",
-  couple: "Porai",
-  home: "Namams",
-  kid: "Vaikui",
-  teen: "Paaugliui",
-  baby: "Kūdikiui",
-  partner: "Partneriui",
-  mom: "Mamai",
-  friend: "Draugei",
-};
-
-export function recipientLabel(key: RecipientKey): string {
-  return RECIPIENT_LT[key];
-}
-
-export function recipientSubject(key: string): RevealSubject | null {
-  if (!isRecipientKey(key) || !FREE_RECIPIENTS.includes(key)) return null;
-  return { key: `for:${key}`, name: RECIPIENT_LT[key], avatarUrl: null, wishes: [], about: RECIPIENT_LT[key] };
-}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
