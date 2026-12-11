@@ -11,7 +11,8 @@ import type { RevealAnswers, RevealIdea } from "@/app/idejos/atverk/_components/
 
 /**
  * "Atverk dovanas": six gift ideas for someone, from the wishes the viewer can
- * see on their board plus three quick answers. Two model calls:
+ * see on their lists (or just a recipient type, "Mamai") plus three quick
+ * answers. Two model calls:
  *
  *   1. plan:  wishes + answers → who this is (audience/gender) and 8-12 short
  *             catalog searches. Lithuanian, because product names are.
@@ -75,7 +76,7 @@ const PicksSchema = z.object({
   picks: z.array(z.object({ product_id: z.string(), name: z.string(), reason: z.string() })),
 });
 
-const PLAN_SYSTEM = `You help a Lithuanian gift app find gifts for one person, using only the titles on their wish list (often Lithuanian) and the giver's answers.
+const PLAN_SYSTEM = `You help a Lithuanian gift app find gifts for one person, using only the titles on their wish list (often Lithuanian), an optional "about" note (e.g. "Mamai" = for mum, or what they told their Secret Santa) and the giver's answers. When there are no wishes, work from "about" and the answers, and keep the searches broad and classic for that kind of person.
 
 Return:
 - audience: kid, teen or adult, judged from the wishes (toys, school things → kid/teen).
@@ -93,7 +94,7 @@ Rules:
 - Variety: no two picks of the same kind (not two mugs, not two candles).
 - Respect the audience and gender from the plan. When unsure about a gendered item, skip it.
 - Prefer candidates marked local=true when they fit as well as the others.
-- "reason": one short Lithuanian sentence (max ~110 characters) linking the gift to something concrete on the wish list or to the chosen style. Address the giver informally if at all. Do NOT use the person's name. Never say an item is handmade or made in Lithuania unless its name says so. No generic filler like "puiki dovana".`;
+- "reason": one short Lithuanian sentence (max ~110 characters) linking the gift to something concrete on the wish list, the "about" note, or the chosen style. Address the giver informally if at all. Do NOT use the person's name. Never say an item is handmade or made in Lithuania unless its name says so. No generic filler like "puiki dovana".`;
 
 type Candidate = {
   id: string;
@@ -121,10 +122,10 @@ function fold(v: string | null | undefined): string {
     .trim();
 }
 
-export function revealCacheKey(wishes: RevealWish[], answers: RevealAnswers): string {
+export function revealCacheKey(wishes: RevealWish[], about: string | null, answers: RevealAnswers): string {
   const titles = wishes.map((w) => fold(w.title)).sort();
   return createHash("sha256")
-    .update(JSON.stringify({ titles, answers, v: 1 }))
+    .update(JSON.stringify({ titles, about, answers, v: 2 }))
     .digest("hex")
     .slice(0, 32);
 }
@@ -133,17 +134,23 @@ export type RevealResult = { ideas: RevealIdea[]; fromCache: boolean; cost: numb
 
 export async function getRevealIdeas(params: {
   viewerId: string;
-  boardId: string;
+  /** user:<uuid> | for:<recipient key> */
+  subject: string;
   wishes: RevealWish[];
+  /** Free text about the person when wishes are thin: "Mamai", Santa notes. */
+  about?: string | null;
   answers: RevealAnswers;
 }): Promise<RevealResult> {
-  const { viewerId, boardId, wishes, answers } = params;
-  const cacheKey = revealCacheKey(wishes, answers);
+  const { viewerId, subject, wishes, answers } = params;
+  const about = params.about?.trim().slice(0, 400) || null;
+  const cacheKey = revealCacheKey(wishes, about, answers);
 
+  // Cache per viewer: two givers can see different lists of the same person.
   const { data: cached } = await supabaseAdmin
     .from("gift_reveal_runs")
     .select("ideas")
-    .eq("board_id", boardId)
+    .eq("viewer_id", viewerId)
+    .eq("subject", subject)
     .eq("cache_key", cacheKey)
     .gt("created_at", new Date(Date.now() - CACHE_DAYS * 864e5).toISOString())
     .order("created_at", { ascending: false })
@@ -174,7 +181,7 @@ export async function getRevealIdeas(params: {
     max_tokens: 600,
     thinking: { type: "disabled" },
     system: [{ type: "text", text: PLAN_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: JSON.stringify({ wishes: wishList, answers: answersText }) }],
+    messages: [{ role: "user", content: JSON.stringify({ wishes: wishList, about, answers: answersText }) }],
     output_config: { format: zodOutputFormat(PlanSchema) },
   });
   const plan = planRes.parsed_output;
@@ -196,6 +203,7 @@ export async function getRevealIdeas(params: {
         role: "user",
         content: JSON.stringify({
           wishes: wishList,
+          about,
           answers: answersText,
           plan: { audience: plan.audience, gender: plan.gender, interests: plan.interests },
           candidates: pool.map((c) => ({
@@ -246,7 +254,7 @@ export async function getRevealIdeas(params: {
   const cost = usdCost(GIFT_MODEL, planRes.usage) + usdCost(GIFT_MODEL, pickRes.usage);
   const { error } = await supabaseAdmin.from("gift_reveal_runs").insert({
     viewer_id: viewerId,
-    board_id: boardId,
+    subject,
     cache_key: cacheKey,
     ideas,
     model: GIFT_MODEL,

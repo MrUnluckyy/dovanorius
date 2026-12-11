@@ -9,7 +9,6 @@ import BreadCrumbsManual from "@/components/navigation/BreadCrumbsManual";
 import { WishList } from "@/app/lentos/[boardId]/components/WishList";
 import { BoardViewBeacon } from "@/components/boards/BoardViewBeacon";
 import Footer from "@/components/footer/Footer";
-import { GiftRevealEntry } from "@/components/boards/GiftRevealEntry";
 
 export async function generateMetadata({
   params,
@@ -118,7 +117,6 @@ export default async function SharedBoardView({
             userId={user?.id}
             isGuest={user?.is_anonymous === true}
           />
-          {!recipientSide && <GiftRevealEntry slug={board.slug} />}
           <WishList
             ownerId={board.owner_id}
             boardId={board.id}

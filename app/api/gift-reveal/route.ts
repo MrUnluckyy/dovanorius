@@ -3,19 +3,16 @@ import { z } from "zod";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
 import { claudeConfigured } from "@/lib/anthropic/client";
-import {
-  getRevealIdeas,
-  RevealEmptyError,
-  RevealRateLimitError,
-  type RevealWish,
-} from "@/lib/gifts/reveal";
+import { getRevealIdeas, RevealEmptyError, RevealRateLimitError } from "@/lib/gifts/reveal";
+import { personSubject, recipientSubject } from "@/lib/gifts/revealSubject";
 
 export const dynamic = "force-dynamic";
 // Two model calls + a dozen searches: give it room on Vercel.
 export const maxDuration = 60;
 
 const Body = z.object({
-  slug: z.string().min(1).max(80),
+  /** user:<uuid> or for:<recipient key> */
+  subject: z.string().min(5).max(60),
   answers: z.object({
     occasion: z.enum(["christmas", "birthday", "any"]),
     budget: z.enum(["under20", "b20to50", "over50"]),
@@ -24,12 +21,12 @@ const Body = z.object({
 });
 
 /**
- * POST /api/gift-reveal  { slug, answers } → { ideas }
+ * POST /api/gift-reveal  { subject, answers } → { ideas }
  *
  * Accounts only: every cache miss is two paid model calls, and anonymous
- * guests are free to mint. The board and its wishes are read with the
- * VIEWER's client, so RLS and get_board_items decide what the model sees:
- * exactly what this person could see on the board page, nothing more.
+ * guests are free to mint. A person's wishes are read with the VIEWER's
+ * client (lib/gifts/revealSubject.ts), so RLS decides what the model sees:
+ * exactly the lists this viewer could open themselves, nothing more.
  */
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -44,38 +41,29 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
-  const { slug, answers } = parsed.data;
+  const { answers } = parsed.data;
 
   if (!claudeConfigured()) {
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }
 
-  const { data: board } = await supabase
-    .from("boards")
-    .select("id")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (!board) return NextResponse.json({ error: "not_found" }, { status: 404 });
-
-  const { data: items, error: itemsErr } = await supabase.rpc("get_board_items", {
-    p_board_id: board.id,
-  });
-  if (itemsErr) {
-    console.error("[gift-reveal] items", itemsErr.message);
-    return NextResponse.json({ error: "failed" }, { status: 500 });
-  }
-  const wishes: RevealWish[] = ((items ?? []) as { title?: string | null; price?: number | null }[])
-    .filter((i) => i.title?.trim())
-    .map((i) => ({ title: i.title!.trim(), price: i.price ?? null }));
-  if (wishes.length === 0) {
+  const raw = parsed.data.subject;
+  const subject = raw.startsWith("user:")
+    ? await personSubject(supabase, user.id, raw.slice(5))
+    : raw.startsWith("for:")
+      ? recipientSubject(raw.slice(4))
+      : null;
+  if (!subject) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!subject.wishes.length && !subject.about) {
     return NextResponse.json({ error: "no_wishes" }, { status: 422 });
   }
 
   try {
     const { ideas, fromCache, cost } = await getRevealIdeas({
       viewerId: user.id,
-      boardId: board.id,
-      wishes,
+      subject: subject.key,
+      wishes: subject.wishes,
+      about: subject.about,
       answers,
     });
     if (!fromCache) console.info(`[gift-reveal] ${ideas.length} ideas, $${cost.toFixed(4)}`);

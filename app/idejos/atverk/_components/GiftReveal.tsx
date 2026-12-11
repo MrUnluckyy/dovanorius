@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion, type Transition } from "framer-motion";
 import { LuArrowRight, LuHeart, LuSparkles, LuVolume2, LuVolumeX, LuX, LuExternalLink, LuRotateCcw } from "react-icons/lu";
+import { AvatarImg } from "@/components/AvatarImg";
 import { buzz, setSoundOn, sfx, soundOn } from "./sfx";
 import type { RevealAnswers, RevealIdea } from "./types";
 
@@ -237,7 +238,7 @@ export function GiftReveal({
                 Atverk dovanas
               </h1>
               <p className="mt-3 max-w-[30ch] text-[16px] leading-relaxed text-(--nr-muted)">
-                Trys greiti klausimai, ir sudėsime šešias idėjas pagal norų sąrašą.
+                Trys greiti klausimai, ir sudėsime šešias dovanų idėjas.
               </p>
               <PrimaryButton
                 className="mt-8"
@@ -459,14 +460,16 @@ function Scene({ children, reduced }: { children: React.ReactNode; reduced: bool
 function RecipientChip({ recipient }: { recipient: GiftRevealProps["recipient"] }) {
   return (
     <div className="flex items-center gap-2 rounded-full border border-(--nr-border) bg-white py-1 pl-1 pr-3">
-      {recipient.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={recipient.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
-      ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-(--nr-yellow) text-[14px] font-bold text-(--nr-ink)">
-          {recipient.name.slice(0, 1)}
-        </span>
-      )}
+      <AvatarImg
+        src={recipient.avatarUrl}
+        alt=""
+        className="h-8 w-8 rounded-full object-cover"
+        fallback={
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-(--nr-yellow) text-[14px] font-bold text-(--nr-ink)">
+            {recipient.name.slice(0, 1)}
+          </span>
+        }
+      />
       <span className="text-[14px] font-semibold text-(--nr-ink)">{recipient.name}</span>
     </div>
   );

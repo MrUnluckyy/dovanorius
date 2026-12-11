@@ -2,24 +2,26 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GiftReveal } from "../_components/GiftReveal";
-import type { RevealAnswers, RevealIdea } from "../_components/types";
+import { GiftReveal } from "./GiftReveal";
+import type { RevealAnswers, RevealIdea } from "./types";
 
 const ERRORS: Record<string, string> = {
   rate_limited: "Šiandien jau daug atvertei. Pabandyk po valandos.",
   no_matches: "Neradome tinkamų idėjų šiam biudžetui. Pabandyk kitą.",
-  no_wishes: "Šiame sąraše dar nėra norų, iš kurių galėtume spręsti.",
+  no_wishes: "Nematome šio žmogaus norų, iš kurių galėtume spręsti.",
+  not_found: "Šio žmogaus norų sąrašai tau nematomi.",
   sign_in: "Prisijunk iš naujo ir pabandyk dar kartą.",
 };
 const FALLBACK = "Nepavyko sudėlioti idėjų. Pabandyk dar kartą.";
 
 /** The game wired to /api/gift-reveal. */
 export function RevealClient({
-  slug,
+  subject,
   recipient,
   wishTitles,
 }: {
-  slug: string;
+  /** user:<uuid> | for:<recipient key> */
+  subject: string;
   recipient: { name: string; avatarUrl: string | null };
   wishTitles: string[];
 }) {
@@ -35,7 +37,7 @@ export function RevealClient({
         const res = await fetch("/api/gift-reveal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, answers }),
+          body: JSON.stringify({ subject, answers }),
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok || !Array.isArray(body.ideas)) {
@@ -47,7 +49,7 @@ export function RevealClient({
         setError(FALLBACK);
       }
     },
-    [slug]
+    [subject]
   );
 
   return (
@@ -58,7 +60,7 @@ export function RevealClient({
         ideas={ideas}
         error={error}
         onAnswers={ask}
-        onClose={() => router.push(`/b/${slug}`)}
+        onClose={() => router.push("/idejos/atverk")}
       />
     </div>
   );
