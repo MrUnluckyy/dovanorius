@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
+import { canUseReveal } from "@/lib/gifts/revealGate";
 import { RECIPIENT_SLUGS } from "@/lib/discover/routes";
 import { FREE_RECIPIENTS, recipientLabel } from "@/lib/gifts/revealSubject";
 import { PersonPicker, type PickPerson } from "./_components/PersonPicker";
@@ -22,6 +24,7 @@ export default async function GiftRevealStartPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!isAccountUser(user)) return <SignInGate next="/idejos/atverk" />;
+  if (!(await canUseReveal(user.id))) notFound();
 
   const since = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
   const [{ data: matches }, { data: follows }, { count: ownBoards }] = await Promise.all([

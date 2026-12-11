@@ -5,6 +5,7 @@ import { isAccountUser } from "@/utils/auth/account";
 import { claudeConfigured } from "@/lib/anthropic/client";
 import { getRevealIdeas, RevealEmptyError, RevealRateLimitError } from "@/lib/gifts/reveal";
 import { personSubject, recipientSubject } from "@/lib/gifts/revealSubject";
+import { canUseReveal, REVEAL_ADMIN_ONLY } from "@/lib/gifts/revealGate";
 
 export const dynamic = "force-dynamic";
 // Two model calls + a dozen searches: give it room on Vercel.
@@ -28,6 +29,18 @@ const Body = z.object({
  * client (lib/gifts/revealSubject.ts), so RLS decides what the model sees:
  * exactly the lists this viewer could open themselves, nothing more.
  */
+/** GET → { enabled }: whether to show the entry card to this visitor. */
+export async function GET() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // Signed-out visitors see the card once it launches (the game asks them to
+  // sign in); during the admin-only trial only admins do.
+  const enabled = user ? await canUseReveal(user.id) : !REVEAL_ADMIN_ONLY;
+  return NextResponse.json({ enabled }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function POST(req: Request) {
   const supabase = await createClient();
   const {
@@ -35,6 +48,10 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!isAccountUser(user)) {
     return NextResponse.json({ error: "sign_in" }, { status: 401 });
+  }
+
+  if (!(await canUseReveal(user.id))) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
   const parsed = Body.safeParse(await req.json().catch(() => null));

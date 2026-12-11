@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
+import { canUseReveal } from "@/lib/gifts/revealGate";
 import { recipientFromSlug } from "@/lib/discover/routes";
 import { recipientSubject } from "@/lib/gifts/revealSubject";
 import { RevealClient } from "../../_components/RevealClient";
@@ -20,6 +21,7 @@ export default async function RecipientRevealPage({ params }: { params: Promise<
     data: { user },
   } = await supabase.auth.getUser();
   if (!isAccountUser(user)) return <SignInGate next={`/idejos/atverk/kam/${key}`} />;
+  if (!(await canUseReveal(user.id))) notFound();
 
   // URL uses the Discover slug ("mamai"); the subject uses the key ("mom").
   const recipient = recipientFromSlug(key);

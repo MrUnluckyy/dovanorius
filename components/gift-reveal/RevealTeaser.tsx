@@ -1,11 +1,26 @@
+"use client";
+
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { LuArrowRight, LuSparkles } from "react-icons/lu";
 
 /**
  * The door into "Atverk dovanas" (/idejos/atverk), on the Ideas page and the
- * dashboard. Three fanned card backs echo the game's table.
+ * dashboard. Three fanned card backs echo the game's table. Renders nothing
+ * until GET /api/gift-reveal says this visitor may play (admin-only trial,
+ * lib/gifts/revealGate.ts).
  */
 export function RevealTeaser({ className = "" }: { className?: string }) {
+  const { data } = useQuery({
+    queryKey: ["gift-reveal-enabled"],
+    queryFn: async () => {
+      const res = await fetch("/api/gift-reveal");
+      return res.ok ? ((await res.json()) as { enabled: boolean }) : { enabled: false };
+    },
+    staleTime: 10 * 60e3,
+  });
+  if (!data?.enabled) return null;
+
   return (
     <Link
       href="/idejos/atverk"

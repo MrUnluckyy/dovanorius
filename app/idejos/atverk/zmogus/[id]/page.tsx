@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
+import { canUseReveal } from "@/lib/gifts/revealGate";
 import { personSubject } from "@/lib/gifts/revealSubject";
 import { RevealClient } from "../../_components/RevealClient";
 import { SignInGate } from "../../_components/SignInGate";
@@ -16,6 +17,7 @@ export default async function PersonRevealPage({ params }: { params: Promise<{ i
     data: { user },
   } = await supabase.auth.getUser();
   if (!isAccountUser(user)) return <SignInGate next={`/idejos/atverk/zmogus/${id}`} />;
+  if (!(await canUseReveal(user.id))) notFound();
 
   const subject = await personSubject(supabase, user.id, id);
   if (!subject) notFound();
