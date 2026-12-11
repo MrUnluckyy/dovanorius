@@ -1,5 +1,6 @@
 "use client";
 
+import { RevealTeaser } from "@/components/gift-reveal/RevealTeaser";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -435,6 +436,7 @@ export function DiscoverHub({
         {isSelf && !category && visitor.greetingName && (
           <p className="mt-3 text-[16px] text-(--nr-muted)">{t("firstView.todayPrompt")}</p>
         )}
+        {!category && !occasion && <RevealTeaser className="mt-6" />}
       </header>
 
       <div className="space-y-14 sm:space-y-20">
