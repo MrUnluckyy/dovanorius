@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { normalizeShopUrl, wishOutHref } from "@/utils/affiliate/outHref";
+import { wishOutHref } from "@/utils/affiliate/outHref";
 import { useEffect, useRef, useState } from "react";
 import { LuExternalLink, LuPencil, LuTrash2, LuX } from "react-icons/lu";
 import { Item } from "./WishList";
@@ -14,6 +14,7 @@ import { useConfirm } from "@/components/ConfirmDialogProvider";
 import { useReserveItem } from "@/hooks/useReserveItem";
 import { ReserveForm } from "./ReserveForm";
 import { ARCHIVE_KEY, useRevertPurchase } from "@/hooks/useArchive";
+import { ShopLabel } from "@/components/wish/ShopLabel";
 
 export function ViewItemModal({
   item,
@@ -147,17 +148,6 @@ export function ViewItemModal({
     },
   });
 
-  const getDomain = (urlString: string | null) => {
-    if (!urlString) return "-";
-    try {
-      // The shop's own domain, not ours, for a wish that stores an /out link.
-      const shopUrl = normalizeShopUrl(urlString);
-      if (!shopUrl) return "-";
-      return new URL(shopUrl).hostname.replace("www.", "");
-    } catch (error) {
-      return "-";
-    }
-  };
 
   // Guests confirm through the reserve dialog, which is where the required
   // email is collected; signed-in givers reserve in one tap. Either way the
@@ -348,7 +338,7 @@ export function ViewItemModal({
                           className="text-end flex gap-1 items-center link"
                           data-clarity-mask="true"
                         >
-                          {getDomain(url)}
+                          <ShopLabel url={url} />
                           <LuExternalLink className="w-3" />
                         </a>
                       )}

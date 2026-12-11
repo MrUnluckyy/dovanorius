@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { normalizeShopUrl, wishOutHref } from "@/utils/affiliate/outHref";
+import { wishOutHref } from "@/utils/affiliate/outHref";
 import { useState } from "react";
 import { LuExternalLink, LuX } from "react-icons/lu";
 import { User } from "@supabase/supabase-js";
@@ -11,6 +11,7 @@ import toast from "react-hot-toast";
 import { ReservedWishlistItem } from "./ReservedItems";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { ShopLabel } from "@/components/wish/ShopLabel";
 
 export function ViewReservedItem({
   item,
@@ -35,17 +36,6 @@ export function ViewReservedItem({
     setIsOpen(false);
   };
 
-  const getDomain = (urlString: string | null) => {
-    if (!urlString) return "-";
-    try {
-      // The shop's own domain, not ours, for a wish that stores an /out link.
-      const shopUrl = normalizeShopUrl(urlString);
-      if (!shopUrl) return "-";
-      return new URL(shopUrl).hostname.replace("www.", "");
-    } catch (error) {
-      return "-";
-    }
-  };
 
   const handleReserve = async () => {
     const { data, error } = await supabase.rpc("unreserve_item", {
@@ -160,7 +150,7 @@ export function ViewReservedItem({
                         className="text-end flex gap-1 items-center link"
                         data-clarity-mask="true"
                       >
-                        {getDomain(url)}
+                        <ShopLabel url={url} />
                         <LuExternalLink className="w-3" />
                       </a>
                     )}
