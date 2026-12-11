@@ -208,6 +208,16 @@ export async function runImport(
   // Clear any rows a previous (crashed) run may have left behind.
   await withRetry("reset staging", () => supabase.rpc("reset_feed_staging"));
 
+  // Merchants dropped from the catalogue (catalog_excluded_merchants). The DB
+  // trigger refuses their rows anyway; skipping them here saves staging and
+  // merging tens of thousands of rows that would only be thrown away.
+  const excluded = new Set(
+    (((await withRetry("excluded merchants", () =>
+      supabase.from("catalog_excluded_merchants").select("merchant_name")
+    )) ?? []) as { merchant_name: string }[]).map((r) => r.merchant_name)
+  );
+  let skippedExcluded = 0;
+
   let staged = 0;
   let considered = 0;
   let kept = 0;
@@ -235,6 +245,10 @@ export async function runImport(
     const body = await downloadFeed(feed, log);
     const rows = feed.parse ? feed.parse(body) : adapter.parse(body);
     for await (const product of rows) {
+      if (product.merchantName && excluded.has(product.merchantName)) {
+        skippedExcluded++;
+        continue;
+      }
       const row = curator ? curator.consider(product) : product;
       if (!row) continue; // curated out
       batch.push(stagingRow(row));
@@ -272,6 +286,7 @@ export async function runImport(
       );
     }
     log(`  staged: ${staged}`);
+    if (skippedExcluded) log(`  skipped (excluded merchants): ${skippedExcluded}`);
   }
 
   // Server-side diff-merge, driven in id-range batches so each statement stays

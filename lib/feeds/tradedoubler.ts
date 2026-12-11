@@ -265,7 +265,10 @@ export const TD_FEED_PROFILES: Record<string, FeedProfile> = {
 
 // 258113 replaces 118239 for Pigu — same programme, different export: general
 // merchandise instead of furniture and car parts. See its profile above.
-const DEFAULT_FIDS = ["109344", "256919", "258113", "259263", "259716"];
+// About You (259263) left the catalogue on 2026-12-11 (catalog_excluded_merchants):
+// its profile stays so the feed can come back, but it is no longer pulled —
+// it was the 39-minute download of the nightly run.
+const DEFAULT_FIDS = ["109344", "256919", "258113", "259716"];
 
 /** Latest price from the offer's price history (feeds may carry several). */
 function latestPrice(offer: TdOffer): { value: number; currency: string } | null {

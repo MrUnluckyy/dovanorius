@@ -1060,6 +1060,7 @@
     },
     "thinking": "Picking gifts for you…",
     "addToBoard": "Add to wish list",
+    "localMaker": "Local maker",
     "added": "Added",
     "addedToBoard": "Added to {board}",
     "addError": "Couldn't add to board.",
