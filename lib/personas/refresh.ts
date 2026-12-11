@@ -48,6 +48,8 @@ export type Persona = {
   price_min: number;
   price_max: number;
   examples: string[];
+  /** Draw candidates from direct partners (local shops) only. */
+  partner_only?: boolean;
 };
 
 type Candidate = {
@@ -93,11 +95,13 @@ export async function retrievePersonaCandidates(
       .lte("price", persona.price_max)
       .gte("gift_score", 45);
 
+    const scoped = persona.partner_only ? q.not("partner_id", "is", null) : q;
+
     // Gender is a hint, never a hard filter: outside fashion it is almost
     // entirely null, so filtering on it would empty most persona shelves.
-    if (persona.gender === "male") return q.or("gender.neq.female,gender.is.null");
-    if (persona.gender === "female") return q.or("gender.neq.male,gender.is.null");
-    return q;
+    if (persona.gender === "male") return scoped.or("gender.neq.female,gender.is.null");
+    if (persona.gender === "female") return scoped.or("gender.neq.male,gender.is.null");
+    return scoped;
   };
 
   // One bounded query per product_type, each with its own quota.

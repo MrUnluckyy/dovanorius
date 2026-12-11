@@ -273,3 +273,46 @@ export async function updatePartnerContact(
   revalidatePath("/admin/partners");
   return { ok: true };
 }
+
+const AUDIENCES = ["kid", "teen", "adult"] as const;
+const PRODUCT_TYPES = [
+  "beauty", "clothing", "shoes", "bag", "accessory", "home", "tech",
+  "toys", "tools", "sport", "kitchen", "garden", "pets",
+] as const;
+
+/**
+ * Where this shop's products belong in Discover. `audience` (kid/teen/adult)
+ * overrides per-product guessing; `productType` fills in only for products
+ * that would otherwise be "other". Null = classify automatically. The
+ * partner's products are re-derived at once; the browse grid picks them up at
+ * its next rebuild (nightly, after the feed import).
+ */
+export async function updatePartnerCatalogDefaults(
+  partnerId: string,
+  defaults: { audience: string | null; productType: string | null }
+): Promise<SimpleResult> {
+  await requireAdminId();
+
+  const audience = defaults.audience || null;
+  const productType = defaults.productType || null;
+  if (audience && !(AUDIENCES as readonly string[]).includes(audience)) {
+    return { ok: false, error: "Netinkama auditorija." };
+  }
+  if (productType && !(PRODUCT_TYPES as readonly string[]).includes(productType)) {
+    return { ok: false, error: "Netinkama kategorija." };
+  }
+
+  const { error } = await supabaseAdmin
+    .from("partners")
+    .update({ catalog_audience: audience, catalog_product_type: productType })
+    .eq("id", partnerId);
+  if (error) return { ok: false, error: "Nepavyko išsaugoti." };
+
+  const { error: rpcError } = await supabaseAdmin.rpc("rederive_partner_products", {
+    p_partner: partnerId,
+  });
+  if (rpcError) return { ok: false, error: "Išsaugota, bet produktai neperskaičiuoti." };
+
+  revalidatePath("/admin/partners");
+  return { ok: true };
+}

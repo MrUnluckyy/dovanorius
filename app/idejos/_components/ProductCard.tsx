@@ -117,6 +117,13 @@ export function ProductCard({
           </span>
         ) : null}
 
+        {/* Direct partners are small Lithuanian shops: say so, quietly. */}
+        {product.partnerId ? (
+          <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-(--nr-ink)">
+            {t("localMaker")}
+          </span>
+        ) : null}
+
         {/* Wishlist affordance — opens the modal where boards are chosen. The
             visible circle is 32px; the padding makes the target 44px. */}
         <button

@@ -29,6 +29,8 @@ type PartnerRow = {
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  catalog_audience: string | null;
+  catalog_product_type: string | null;
 };
 
 export default async function AdminPartnersPage() {
@@ -42,7 +44,7 @@ export default async function AdminPartnersPage() {
     supabaseAdmin
       .from("partners")
       .select(
-        "id, name, slug, website_url, is_active, created_at, store_domain, feed_platform, feed_auto_approve, feed_last_synced_at, feed_last_status, feed_last_error, feed_last_count, contact_name, contact_email, contact_phone"
+        "id, name, slug, website_url, is_active, created_at, store_domain, feed_platform, feed_auto_approve, feed_last_synced_at, feed_last_status, feed_last_error, feed_last_count, contact_name, contact_email, contact_phone, catalog_audience, catalog_product_type"
       )
       .order("created_at", { ascending: false }),
     supabaseAdmin.from("partner_users").select("partner_id, user_id, role"),
@@ -104,6 +106,8 @@ export default async function AdminPartnersPage() {
     storeDomain: p.store_domain,
     feedPlatform: p.feed_platform,
     feedAutoApprove: p.feed_auto_approve,
+    catalogAudience: p.catalog_audience,
+    catalogProductType: p.catalog_product_type,
     feedLastSyncedAt: p.feed_last_synced_at,
     feedLastStatus: p.feed_last_status,
     feedLastError: p.feed_last_error,

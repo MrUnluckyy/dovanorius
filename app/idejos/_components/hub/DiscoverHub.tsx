@@ -47,6 +47,8 @@ import { StoryBlock, type Story } from "./StoryBlock";
 
 /** How many ranked collections lead a page before "Visos kolekcijos". */
 const TOP = 4;
+/** The local-makers collection always leads when it has enough to show. */
+const LOCAL_COLLECTION = "lietuviu-kurejai";
 
 const toCards = (picks: PersonaPick[]): CardProduct[] =>
   picks.map((p) => ({ ...toCardProduct(p), reason: null }));
@@ -197,10 +199,14 @@ export function DiscoverHub({
 
   // On a category page the order is already narrowed, so show what qualifies;
   // elsewhere the ranking's own top slots lead.
-  const top =
-    category || occasion
-      ? shelves.slice(0, TOP)
-      : shelves.filter((s) => s.rank?.is_top ?? true).slice(0, TOP);
+  const local = shelves.find((s) => s.persona.slug === LOCAL_COLLECTION);
+  const others = local ? shelves.filter((s) => s !== local) : shelves;
+  const top = [
+    ...(local ? [local] : []),
+    ...(category || occasion
+      ? others
+      : others.filter((s) => s.rank?.is_top ?? true)),
+  ].slice(0, TOP);
   const rest = shelves.filter((s) => !top.includes(s));
 
   const reasonText = (r: RankedCollection | null): string | null => {
