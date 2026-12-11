@@ -43,7 +43,14 @@ const sections: Section[] = [
       { href: "/admin/partners/queue", label: "Moderavimas" },
     ],
   },
-  { label: "Lentynos", icon: LuSparkles, pages: [{ href: "/admin/editorial", label: "Lentynos" }] },
+  {
+    label: "Lentynos",
+    icon: LuSparkles,
+    pages: [
+      { href: "/admin/editorial", label: "Lentynos" },
+      { href: "/admin/kategorijos", label: "Kategorijos" },
+    ],
+  },
   { label: "Reklama", icon: LuMegaphone, pages: [{ href: "/admin/placements", label: "Reklama" }] },
   { label: "Pranešimai", icon: LuLifeBuoy, pages: [{ href: "/admin/reports", label: "Pranešimai" }] },
 ];

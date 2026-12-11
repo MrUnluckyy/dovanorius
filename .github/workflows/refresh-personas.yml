@@ -59,7 +59,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Curate persona shelves
+      - name: Classify categories + curate persona shelves
         # GitHub's OIDC token lives ~5 minutes and each one is single-use (jti),
         # but the SDK re-reads the token file whenever it refreshes the Anthropic
         # token (~10 min lifetime) and one run can take far longer than that. So
@@ -74,6 +74,10 @@ jobs:
           }
           fetch_token
           ( while sleep 120; do fetch_token || echo "::warning::OIDC token refresh failed"; done ) &
+          # New shop categories first (gift / not a gift), so this week's
+          # shelves already pick from the cleaned catalogue. Non-fatal: a
+          # failed classification must not cost the shelves.
+          pnpm tsx scripts/classify-categories.ts || echo "::warning::category classification failed"
           pnpm tsx scripts/refresh-personas.ts ${{ github.event.inputs.slugs }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
