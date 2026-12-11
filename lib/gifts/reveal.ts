@@ -293,13 +293,25 @@ export async function getRevealIdeas(params: {
   return { ideas, fromCache: false, cost };
 }
 
+/**
+ * Which catalogue audiences suit the person. The catalogue has almost no
+ * "teen" rows (3 of 65k on 2026-12-11: the classifier files teen things under
+ * adult or kid), so a teen must also get adult products. The first v2 run
+ * judged a teen and filtered all 120 search hits away.
+ */
+const AUDIENCES: Record<"kid" | "teen" | "adult", string[]> = {
+  kid: ["kid", "teen"],
+  teen: ["teen", "adult"],
+  adult: ["adult", "teen"],
+};
+const MIN_POOL = 12;
+
 async function retrieve(plan: z.infer<typeof PlanSchema>, min: number, max: number | null): Promise<Candidate[]> {
   const gender = plan.gender === "unknown" ? null : plan.gender;
-  const fits = (c: Candidate) =>
-    !!c.image_url &&
-    !!c.deep_link &&
-    (c.audience == null || c.audience === plan.audience) &&
-    !(gender && c.gender && c.gender !== gender && c.gender !== "unisex");
+  const audiences = AUDIENCES[plan.audience];
+  const usable = (c: Candidate) =>
+    !!c.image_url && !!c.deep_link && !(gender && c.gender && c.gender !== gender && c.gender !== "unisex");
+  const fits = (c: Candidate) => usable(c) && (c.audience == null || audiences.includes(c.audience));
 
   const queries = Array.from(new Set(plan.queries.map((q) => q.trim()).filter((q) => q.length >= 3))).slice(0, 12);
   const results = await Promise.all(
@@ -317,7 +329,7 @@ async function retrieve(plan: z.infer<typeof PlanSchema>, min: number, max: numb
         console.warn("[gift-reveal] search", q, error.message);
         return [] as Candidate[];
       }
-      return ((data ?? []) as Candidate[]).filter(fits).slice(0, PER_QUERY);
+      return (data ?? []) as Candidate[];
     })
   );
 
@@ -329,19 +341,28 @@ async function retrieve(plan: z.infer<typeof PlanSchema>, min: number, max: numb
     .not("partner_id", "is", null)
     .eq("in_stock", true)
     .eq("giftable", true)
-    .eq("audience", plan.audience)
+    .in("audience", audiences)
     .gte("price", min)
     .order("gift_score", { ascending: false, nullsFirst: false })
     .limit(10);
   if (max) local = local.lte("price", max);
   const { data: locals } = await local;
 
-  // Round-robin across queries so one broad search can't fill the pool.
+  const pool = interleave([...results, (locals ?? []) as Candidate[]], fits);
+  if (pool.length >= MIN_POOL) return pool;
+  // Too strict for this catalogue: keep the gender screen, drop the audience
+  // one. The pick step still sees the plan's audience and judges by name.
+  console.warn(`[gift-reveal] pool ${pool.length} with audience ${audiences.join("/")}: relaxing`);
+  return interleave([...results, (locals ?? []) as Candidate[]], usable);
+}
+
+/** Round-robin across queries so one broad search can't fill the pool. */
+function interleave(lists: Candidate[][], keep: (c: Candidate) => boolean): Candidate[] {
+  const filtered = lists.map((l) => l.filter(keep).slice(0, PER_QUERY));
   const seen = new Set<string>();
   const out: Candidate[] = [];
-  const lists = [...results, ((locals ?? []) as Candidate[]).filter(fits)];
-  for (let i = 0; out.length < MAX_CANDIDATES && lists.some((l) => l[i]); i++) {
-    for (const l of lists) {
+  for (let i = 0; out.length < MAX_CANDIDATES && filtered.some((l) => l[i]); i++) {
+    for (const l of filtered) {
       const c = l[i];
       if (c && !seen.has(c.id)) {
         seen.add(c.id);
