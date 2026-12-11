@@ -67,12 +67,27 @@ export type GiftRevealProps = {
   /** null while the model works. The last idea is the top pick. */
   ideas: RevealIdea[] | null;
   onAnswers?: (a: RevealAnswers) => void;
+  /** Hearts + "save" only exist when this is given. */
   onSave?: (ids: string[]) => void;
+  /** Shown instead of the thinking scene when the request failed. */
+  error?: string | null;
+  /** Leaves the game (top-left button, and the last screen's main action without onSave). */
+  onClose?: () => void;
   /** Preview only: start in a given phase. */
   initialPhase?: Phase;
 };
 
-export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, initialPhase = "intro" }: GiftRevealProps) {
+export function GiftReveal({
+  recipient,
+  wishTitles,
+  ideas,
+  onAnswers,
+  onSave,
+  error,
+  onClose,
+  initialPhase = "intro",
+}: GiftRevealProps) {
+  const canKeep = !!onSave;
   const reduced = useReducedMotion() ?? false;
   const [phase, setPhase] = useState<Phase>(initialPhase);
   const [step, setStep] = useState(0);
@@ -186,7 +201,19 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
     <div className="relative mx-auto flex min-h-[100svh] w-full max-w-[560px] flex-col px-5 pb-8 pt-5">
       {/* top bar */}
       <div className="flex items-center justify-between">
-        <RecipientChip recipient={recipient} />
+        <div className="flex items-center gap-1">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Uždaryti"
+              className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-(--nr-muted) transition-colors hover:bg-(--nr-tile) hover:text-(--nr-ink)"
+            >
+              <LuX className="h-5 w-5" />
+            </button>
+          )}
+          <RecipientChip recipient={recipient} />
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -274,7 +301,34 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
 
         {phase === "thinking" && (
           <Scene key="thinking" reduced={reduced}>
-            <Thinking wishTitles={wishTitles} reduced={reduced} />
+            {error ? (
+              <div className="flex flex-1 flex-col items-center justify-center text-center">
+                <GiftBox state="idle" reduced={reduced} />
+                <p className="mt-8 max-w-[30ch] text-[17px] leading-relaxed text-(--nr-ink)">{error}</p>
+                <PrimaryButton
+                  className="mt-6"
+                  onClick={() => {
+                    sfx.tap();
+                    thinkingSince.current = Date.now();
+                    onAnswers?.(answers);
+                  }}
+                >
+                  <LuRotateCcw className="h-5 w-5" /> Bandyti dar kartą
+                </PrimaryButton>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep(0);
+                    setPhase("questions");
+                  }}
+                  className="mt-3 min-h-11 rounded-full px-4 text-[15px] font-semibold text-(--nr-muted) hover:text-(--nr-ink)"
+                >
+                  Keisti atsakymus
+                </button>
+              </div>
+            ) : (
+              <Thinking wishTitles={wishTitles} reduced={reduced} />
+            )}
           </Scene>
         )}
 
@@ -298,7 +352,9 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
                   </h2>
                   <p className="mt-1 text-[15px] text-(--nr-muted)">
                     {phase === "done"
-                      ? "Pažymėk širdele tas, kurias nori išsaugoti."
+                      ? canKeep
+                        ? "Pažymėk širdele tas, kurias nori išsaugoti."
+                        : "Liesk kortelę, kad pamatytum, kodėl ją parinkome."
                       : othersOpen
                         ? "Paskutinė kortelė – mūsų pirmas pasirinkimas."
                         : `Atversta ${revealed.size} iš ${ideas.length} · tamsioji atsivers paskutinė`}
@@ -317,6 +373,7 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
                     beckon={i === topIndex && othersOpen && !revealed.has(i)}
                     revealed={revealed.has(i)}
                     kept={kept.has(idea.id)}
+                    canKeep={canKeep}
                     dealing={phase === "deal"}
                     reduced={reduced}
                     onFlip={() => flip(i)}
@@ -343,10 +400,18 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
                     animate={{ opacity: 1, y: 0 }}
                     transition={SPRING}
                   >
-                    <PrimaryButton disabled={!kept.size} onClick={() => onSave?.([...kept])} className="w-full">
-                      <LuHeart className="h-5 w-5" />
-                      {kept.size ? `Išsaugoti ${kept.size} į norų sąrašą` : "Pažymėk bent vieną"}
-                    </PrimaryButton>
+                    {canKeep ? (
+                      <PrimaryButton disabled={!kept.size} onClick={() => onSave?.([...kept])} className="w-full">
+                        <LuHeart className="h-5 w-5" />
+                        {kept.size ? `Išsaugoti ${kept.size} į norų sąrašą` : "Pažymėk bent vieną"}
+                      </PrimaryButton>
+                    ) : (
+                      onClose && (
+                        <PrimaryButton onClick={onClose} className="w-full">
+                          Grįžti į norų sąrašą
+                        </PrimaryButton>
+                      )
+                    )}
                     <button
                       type="button"
                       onClick={restart}
@@ -366,6 +431,7 @@ export function GiftReveal({ recipient, wishTitles, ideas, onAnswers, onSave, in
         idea={open != null && ideas ? ideas[open] : null}
         top={open === topIndex}
         kept={open != null && ideas ? kept.has(ideas[open].id) : false}
+        canKeep={canKeep}
         onKeep={() => open != null && ideas && toggleKeep(ideas[open].id)}
         onClose={() => setOpen(null)}
         reduced={reduced}
@@ -572,6 +638,7 @@ function Card({
   beckon,
   revealed,
   kept,
+  canKeep,
   dealing,
   reduced,
   onFlip,
@@ -585,6 +652,7 @@ function Card({
   beckon: boolean;
   revealed: boolean;
   kept: boolean;
+  canKeep: boolean;
   dealing: boolean;
   reduced: boolean;
   onFlip: () => void;
@@ -657,7 +725,7 @@ function Card({
       </motion.button>
       </motion.div>
 
-      {revealed && (
+      {revealed && canKeep && (
         <motion.button
           type="button"
           onClick={onKeep}
@@ -796,6 +864,7 @@ function DetailSheet({
   idea,
   top,
   kept,
+  canKeep,
   onKeep,
   onClose,
   reduced,
@@ -803,6 +872,7 @@ function DetailSheet({
   idea: RevealIdea | null;
   top: boolean;
   kept: boolean;
+  canKeep: boolean;
   onKeep: () => void;
   onClose: () => void;
   reduced: boolean;
@@ -875,7 +945,8 @@ function DetailSheet({
               <LuSparkles className="mt-0.5 h-4 w-4 shrink-0 text-(--nr-gold-strong)" />
               {idea.reason}
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2">
+            <div className={`mt-5 grid gap-2 ${canKeep ? "grid-cols-2" : "grid-cols-1"}`}>
+              {canKeep && (
               <button
                 type="button"
                 onClick={onKeep}
@@ -886,9 +957,14 @@ function DetailSheet({
                 <LuHeart className={`h-4 w-4 ${kept ? "fill-current" : ""}`} />
                 {kept ? "Išsaugota" : "Išsaugoti"}
               </button>
+              )}
               <a
-                href="#"
-                onClick={(e) => e.preventDefault()}
+                href={idea.href ?? "#"}
+                target={idea.href ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (!idea.href) e.preventDefault();
+                }}
                 className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-(--nr-border) text-[15px] font-semibold text-(--nr-ink)"
               >
                 Parduotuvėje <LuExternalLink className="h-4 w-4" />

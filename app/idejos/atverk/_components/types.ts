@@ -10,6 +10,8 @@ export type RevealIdea = {
   reason: string;
   /** Direct partner (small Lithuanian shop). */
   local: boolean;
+  /** Tracked shop link (/out…), or null in the preview. */
+  href?: string | null;
 };
 
 export type RevealAnswers = {
