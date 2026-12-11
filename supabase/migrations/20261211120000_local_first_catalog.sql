@@ -5,9 +5,10 @@
 --    and had made zero affiliate sales; they are also why "mamai"/"draugei"
 --    grids looked like "moteriai". The list lives in a table, so a merchant can
 --    be added or removed later without a migration.
--- 2. Local (direct partner) products rank ahead of network products: about two
---    local items for every network item in each category, until the locals run
---    out. Search gets a mild boost too.
+-- 2. Local (direct partner) products alternate with network products in each
+--    category until the locals run out; search gets a mild boost too. Partners
+--    get an audience + main-category setting so their products land where
+--    they belong.
 -- 3. A "Iš Lietuvos kūrėjų" collection that only draws from direct partners.
 
 -- ---------------------------------------------------------------------------
@@ -37,51 +38,9 @@ as $$
   select exists (select 1 from catalog_excluded_merchants where merchant_name = p_merchant);
 $$;
 
--- The derive trigger refuses new rows from an excluded network merchant, the
--- same way it refuses age-restricted goods: whichever importer runs, nothing
--- lands. Direct partners (partner_id set) are never blocked by this list.
-create or replace function public.inspo_products_derive()
-returns trigger
-language plpgsql
-as $function$
-begin
-  if coalesce(current_setting('app.skip_derive', true), '') = 'on' then
-    return new;
-  end if;
-
-  if tg_op = 'INSERT'
-     and public.is_age_restricted(new.category_name, new.product_name, new.brand_name) then
-    return null;
-  end if;
-
-  if tg_op = 'INSERT' and new.partner_id is null
-     and public.is_excluded_merchant(new.merchant_name) then
-    return null;
-  end if;
-
-  new.product_type := public.classify_product_type(
-    new.category_name, new.product_name, new.merchant_name);
-  new.giftable     := public.is_giftable(new.category_name, new.product_name);
-
-  new.audience := public.classify_audience(
-    new.category_name, new.product_name, new.merchant_name, new.suitable_for);
-
-  if new.audience in ('kid', 'teen') and new.gender is null then
-    new.gender := public.classify_kid_gender(new.category_name, new.product_name);
-  end if;
-
-  new.search_norm := lower(public.nr_unaccent(
-    concat_ws(' ', new.product_name, new.brand_name, new.category_name)));
-
-  new.dedupe_key := public.product_dedupe_key(new.brand_name, new.product_name);
-
-  new.gift_score := public.compute_gift_score(
-    new.brand_name, new.product_type, new.price, new.discount_pct,
-    new.product_name, new.gender, new.rrp);
-
-  return new;
-end;
-$function$;
+-- The derive trigger (redefined in 2a below) refuses new rows from an
+-- excluded network merchant, the same way it refuses age-restricted goods:
+-- whichever importer runs, nothing lands. Direct partners are never blocked.
 
 -- Deletes existing rows of excluded merchants in bounded batches (call until it
 -- returns 0). Batched because inspo_products carries a trigram GIN index and
@@ -207,39 +166,119 @@ end;
 $function$;
 
 -- ---------------------------------------------------------------------------
--- 2a. Kids' shops among the partners
+-- 2a. Partner catalogue defaults (audience + main category)
 -- ---------------------------------------------------------------------------
--- Le kuku, My Name Is Leo and Bibado sell children's things, but titles like
--- "GLAM ME UP LAGAMINAS" carry no kid keyword, so ~2.3k of their rows were
--- tagged adult. Harmless while they were 2% of the grid; with local-first
--- ordering they would lead the adult pages.
-create or replace function public.classify_audience(p_category text, p_name text, p_merchant text DEFAULT NULL::text, p_suitable_for text DEFAULT NULL::text)
- RETURNS text
- LANGUAGE sql
- IMMUTABLE PARALLEL SAFE
- SET search_path TO ''
-AS $function$
-  with sig as (
-    select
-      lower(public.nr_unaccent(
-        coalesce(p_category, '') || ' ' || coalesce(p_suitable_for, ''))) as cat,
-      lower(public.nr_unaccent(coalesce(p_name, ''))) as nm
-  )
-  select case
-    when (select cat from sig) ~ '(\mpaaugl|\mteens?\M|140-176)' then 'teen'
-    when (select cat from sig) ~ '(\mvaik(?!in)|\mkudik|\mberniuk|\mmergait|\mkids?\M|\mchild|\mbab(y|ies)\M|\minfant|\mtoddler|92-140)' then 'kid'
-    when coalesce(p_merchant, '') in ('IQ Žaislai', 'mideer', 'Le kuku', 'My Name Is Leo', 'Bibado') then 'kid'
-    when (select nm from sig) ~ '(\mpaaugl|\mteens?\M)' then 'teen'
-    when (select nm from sig) ~ '(\mvaik(?!in)|\mkudik|\mberniuk|\mmergait|\mkids?\M|\mchild|\minfant|\mtoddler)' then 'kid'
-    else 'adult'
-  end;
+-- A small shop's own categories are often useless for classification: My Name
+-- Is Leo's are "2026aw", "MAILEG", "Boy", "furniture", so 822 of its ~1.5k
+-- products landed in "other" and most were tagged adult although it sells to
+-- children. Le kuku and Bibado likewise. With local-first ordering those would
+-- lead the adult pages.
+--
+-- Two per-partner settings, edited in /admin/partners:
+--   catalog_audience      kid | teen | adult, or null = classify per product.
+--                         When set it wins for every product of the shop.
+--   catalog_product_type  used only where a product would otherwise be
+--                         "other": a kids' boutique still has real clothing
+--                         and shoes, which keep their own type.
+alter table public.partners
+  add column if not exists catalog_audience text
+    check (catalog_audience in ('kid', 'teen', 'adult')),
+  add column if not exists catalog_product_type text
+    check (catalog_product_type in ('beauty', 'clothing', 'shoes', 'bag', 'accessory',
+      'home', 'tech', 'toys', 'tools', 'sport', 'kitchen', 'garden', 'pets'));
+
+-- SECURITY DEFINER: the derive trigger runs as whoever writes the product
+-- (partner sync, the projection trigger, the importer), and partners has RLS.
+create or replace function public.partner_catalog_defaults(p_partner uuid)
+returns table (audience text, product_type text)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select catalog_audience, catalog_product_type from partners where id = p_partner;
+$$;
+
+create or replace function public.inspo_products_derive()
+returns trigger
+language plpgsql
+as $function$
+declare
+  v_aud text;
+  v_type text;
+begin
+  if coalesce(current_setting('app.skip_derive', true), '') = 'on' then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT'
+     and public.is_age_restricted(new.category_name, new.product_name, new.brand_name) then
+    return null;
+  end if;
+
+  if tg_op = 'INSERT' and new.partner_id is null
+     and public.is_excluded_merchant(new.merchant_name) then
+    return null;
+  end if;
+
+  if new.partner_id is not null then
+    select d.audience, d.product_type into v_aud, v_type
+      from public.partner_catalog_defaults(new.partner_id) d;
+  end if;
+
+  new.product_type := public.classify_product_type(
+    new.category_name, new.product_name, new.merchant_name);
+  if new.product_type = 'other' and v_type is not null then
+    new.product_type := v_type;
+  end if;
+  new.giftable     := public.is_giftable(new.category_name, new.product_name);
+
+  new.audience := coalesce(v_aud, public.classify_audience(
+    new.category_name, new.product_name, new.merchant_name, new.suitable_for));
+
+  if new.audience in ('kid', 'teen') and new.gender is null then
+    new.gender := public.classify_kid_gender(new.category_name, new.product_name);
+  end if;
+
+  new.search_norm := lower(public.nr_unaccent(
+    concat_ws(' ', new.product_name, new.brand_name, new.category_name)));
+
+  new.dedupe_key := public.product_dedupe_key(new.brand_name, new.product_name);
+
+  new.gift_score := public.compute_gift_score(
+    new.brand_name, new.product_type, new.price, new.discount_pct,
+    new.product_name, new.gender, new.rrp);
+
+  return new;
+end;
 $function$;
 
--- Re-derive just those shops (~2.5k rows). The plain UPDATE fires the derive
--- trigger, which recomputes audience with the function above.
-update public.inspo_products
-   set audience = audience
- where merchant_name in ('Le kuku', 'My Name Is Leo', 'Bibado');
+-- Re-run derivation for one partner's products after its defaults change.
+create or replace function public.rederive_partner_products(p_partner uuid)
+returns integer
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  n integer;
+begin
+  update inspo_products set audience = audience where partner_id = p_partner;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.rederive_partner_products(uuid) from public, anon, authenticated;
+
+-- Initial settings for the children's shops. IQ Žaislai and mideer were
+-- already kid by name inside classify_audience; that rule stays.
+update public.partners set catalog_audience = 'kid', catalog_product_type = 'toys'
+ where name in ('IQ Žaislai', 'mideer', 'Le kuku', 'My Name Is Leo');
+update public.partners set catalog_audience = 'kid'
+ where name = 'Bibado';
+
+-- Re-derive every partner product once (~6.5k rows) so the settings apply.
+update public.inspo_products set audience = audience where partner_id is not null;
 
 -- ---------------------------------------------------------------------------
 -- 2b. Search: a mild boost for local products (relevance path only)

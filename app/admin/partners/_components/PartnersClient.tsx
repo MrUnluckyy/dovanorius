@@ -23,6 +23,7 @@ import {
   setPartnerActive,
   setPartnerFeedAutoApprove,
   updatePartnerContact,
+  updatePartnerCatalogDefaults,
 } from "../actions";
 import { TRIAL_MONTHS, type TrialState } from "@/lib/partner/trial";
 import { ltPlural } from "@/lib/lt-plural";
@@ -55,6 +56,10 @@ export type AdminPartnerRow = {
   storeDomain: string | null;
   feedPlatform: string | null;
   feedAutoApprove: boolean;
+  /** Discover placement: kid/teen/adult, or null = per product. */
+  catalogAudience: string | null;
+  /** Category for products that would otherwise be "other". */
+  catalogProductType: string | null;
   feedLastSyncedAt: string | null;
   feedLastStatus: string | null;
   feedLastError: string | null;
@@ -66,6 +71,29 @@ export type AdminPartnerRow = {
   contacts: AdminContact[];
   trial: { state: TrialState; endsAt: string; daysLeft: number };
 };
+
+const AUDIENCE_OPTIONS: [string, string][] = [
+  ["", "Auditorija: automatiškai"],
+  ["kid", "Vaikams"],
+  ["teen", "Paaugliams"],
+  ["adult", "Suaugusiems"],
+];
+const TYPE_OPTIONS: [string, string][] = [
+  ["", "Kategorija: automatiškai"],
+  ["toys", "Žaislai"],
+  ["home", "Namai"],
+  ["kitchen", "Virtuvė"],
+  ["beauty", "Grožis"],
+  ["accessory", "Aksesuarai"],
+  ["bag", "Rankinės ir kuprinės"],
+  ["clothing", "Drabužiai"],
+  ["shoes", "Avalynė"],
+  ["tech", "Technika"],
+  ["sport", "Sportas"],
+  ["tools", "Įrankiai"],
+  ["garden", "Sodas"],
+  ["pets", "Augintiniai"],
+];
 
 export function PartnersClient({ partners }: { partners: AdminPartnerRow[] }) {
   const [pending, startTransition] = useTransition();
@@ -197,6 +225,20 @@ export function PartnersClient({ partners }: { partners: AdminPartnerRow[] }) {
       }
       toast.success("Kontaktas išsaugotas.");
       contactRef.current?.close();
+    });
+  }
+
+  function handleCatalogDefaults(
+    p: AdminPartnerRow,
+    next: { audience: string | null; productType: string | null }
+  ) {
+    startTransition(async () => {
+      const res = await updatePartnerCatalogDefaults(p.id, next);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Išsaugota. Idėjose atsinaujins po nakties.");
     });
   }
 
@@ -336,6 +378,47 @@ export function PartnersClient({ partners }: { partners: AdminPartnerRow[] }) {
                             )}
                           </div>
                         )}
+                        <div
+                          className="mt-2 flex flex-wrap gap-1"
+                          title="Kur šios parduotuvės prekės rodomos Idėjose. Kategorija taikoma tik prekėms, kurių kitaip nepavyktų priskirti."
+                        >
+                          <select
+                            className="select select-bordered select-xs"
+                            aria-label="Auditorija"
+                            value={p.catalogAudience ?? ""}
+                            disabled={pending}
+                            onChange={(e) =>
+                              handleCatalogDefaults(p, {
+                                audience: e.target.value || null,
+                                productType: p.catalogProductType,
+                              })
+                            }
+                          >
+                            {AUDIENCE_OPTIONS.map(([v, l]) => (
+                              <option key={v} value={v}>
+                                {l}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            className="select select-bordered select-xs"
+                            aria-label="Pagrindinė kategorija"
+                            value={p.catalogProductType ?? ""}
+                            disabled={pending}
+                            onChange={(e) =>
+                              handleCatalogDefaults(p, {
+                                audience: p.catalogAudience,
+                                productType: e.target.value || null,
+                              })
+                            }
+                          >
+                            {TYPE_OPTIONS.map(([v, l]) => (
+                              <option key={v} value={v}>
+                                {l}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         {p.invites.length > 0 && (
                           <div className="mt-2 space-y-1">
                             {p.invites.map((inv) => (
