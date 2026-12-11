@@ -3,27 +3,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion, type Transition } from "framer-motion";
-import { LuArrowRight, LuHeart, LuSparkles, LuVolume2, LuVolumeX, LuX, LuExternalLink, LuRotateCcw } from "react-icons/lu";
+import { LuArrowRight, LuSparkles, LuX, LuExternalLink, LuRotateCcw } from "react-icons/lu";
 import { AvatarImg } from "@/components/AvatarImg";
-import { buzz, setSoundOn, sfx, soundOn } from "./sfx";
+import { buzz } from "./haptics";
 import type { RevealAnswers, RevealIdea } from "./types";
 
 /**
  * "Atverk dovanas": AI gift ideas as a small reveal game.
  *
- *   intro → questions (3 taps, they are the request's input)
- *         → thinking (the person's real wishes fly into the box while the
- *           model works; never longer than the model actually takes)
- *         → deal → reveal (tap to flip; the last card, the top pick, opens
- *           only after the others) → done (keep what you liked)
+ *   other: intro → questions (3 taps, the request's input) → thinking → deal
+ *   self:  thinking → deal (no questions: ideas for yourself, from your lists)
  *
- * Motion rules (see memory: snowfall perf, party games): transform and
- * opacity only, at most ~10 ambient elements at a time, everything reduced to
- * fades under prefers-reduced-motion. Overlays portal to <body>.
+ *   thinking: the person's real wishes fly into the box while the model works
+ *   deal → reveal: tap to flip; the last card, the top pick, opens only after
+ *   the others → done.
  *
- * The component knows nothing about the network: the parent passes `ideas`
- * once they exist and `onAnswers` starts the request. The preview page fakes
- * both with a timer.
+ * Layout: one column on phones; from lg a two-pane stage, the words on the
+ * left and the scene on the right, where the cards are dealt onto a dark
+ * table sized so every row fits the screen.
+ *
+ * Motion rules (memory: snowfall perf, party games): transform and opacity
+ * only, few ambient elements, everything reduced to fades under
+ * prefers-reduced-motion. Overlays portal to <body>. No sound.
  */
 
 const SPRING: Transition = { type: "spring", stiffness: 260, damping: 24 };
@@ -62,44 +63,42 @@ const QUESTIONS: { key: keyof RevealAnswers; title: string; options: { value: st
 type Phase = "intro" | "questions" | "thinking" | "deal" | "reveal" | "done";
 
 export type GiftRevealProps = {
+  /** self: ideas for yourself, no questions. other: buying for someone. */
+  mode: "self" | "other";
   recipient: { name: string; avatarUrl?: string | null };
-  /** Titles from the person's wish list: what the "thinking" scene shows. */
+  /** Titles from the person's wish lists: what the thinking scene shows. */
   wishTitles: string[];
   /** null while the model works. The last idea is the top pick. */
   ideas: RevealIdea[] | null;
-  onAnswers?: (a: RevealAnswers) => void;
-  /** Hearts + "save" only exist when this is given. */
-  onSave?: (ids: string[]) => void;
+  /** Starts the request: answers for "other", null for "self". */
+  onStart?: (a: RevealAnswers | null) => void;
   /** Shown instead of the thinking scene when the request failed. */
   error?: string | null;
-  /** Leaves the game (top-left button, and the last screen's main action without onSave). */
   onClose?: () => void;
   /** Preview only: start in a given phase. */
   initialPhase?: Phase;
 };
 
-export function GiftReveal({
-  recipient,
-  wishTitles,
-  ideas,
-  onAnswers,
-  onSave,
-  error,
-  onClose,
-  initialPhase = "intro",
-}: GiftRevealProps) {
-  const canKeep = !!onSave;
-  const reduced = useReducedMotion() ?? false;
-  const [phase, setPhase] = useState<Phase>(initialPhase);
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<RevealAnswers>({ occasion: null, budget: null, style: null });
-  const [revealed, setRevealed] = useState<Set<number>>(new Set());
-  const [kept, setKept] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<number | null>(null);
-  const [sound, setSound] = useState(true);
-  const thinkingSince = useRef<number>(0);
+const EMPTY: RevealAnswers = { occasion: null, budget: null, style: null };
 
-  useEffect(() => setSound(soundOn()), []);
+export function GiftReveal({ mode, recipient, wishTitles, ideas, onStart, error, onClose, initialPhase }: GiftRevealProps) {
+  const reduced = useReducedMotion() ?? false;
+  const self = mode === "self";
+  const [phase, setPhase] = useState<Phase>(initialPhase ?? (self ? "thinking" : "intro"));
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<RevealAnswers>(EMPTY);
+  const [revealed, setRevealed] = useState<Set<number>>(new Set());
+  const [open, setOpen] = useState<number | null>(null);
+  const thinkingSince = useRef<number>(Date.now());
+
+  // For yourself the game starts the moment it opens: no questions.
+  const started = useRef(false);
+  useEffect(() => {
+    if (self && !initialPhase && !started.current) {
+      started.current = true;
+      onStart?.(null);
+    }
+  }, [self, initialPhase, onStart]);
 
   // Leave "thinking" once the ideas exist, but not before the scene has had
   // ~2.4 s to read: a reveal that snaps open feels like a glitch, not a gift.
@@ -112,13 +111,11 @@ export function GiftReveal({
 
   useEffect(() => {
     if (phase !== "deal" || !ideas) return;
-    ideas.forEach((_, i) => setTimeout(() => sfx.deal(i), 180 + i * 110));
     const t = setTimeout(() => setPhase("reveal"), reduced ? 0 : 400 + ideas.length * 110 + 350);
     return () => clearTimeout(t);
   }, [phase, ideas, reduced]);
 
   const answer = (key: keyof RevealAnswers, value: string) => {
-    sfx.tap();
     buzz(8);
     const next = { ...answers, [key]: value };
     setAnswers(next);
@@ -128,9 +125,14 @@ export function GiftReveal({
       setTimeout(() => {
         thinkingSince.current = Date.now();
         setPhase("thinking");
-        onAnswers?.(next);
+        onStart?.(next);
       }, 260);
     }
+  };
+
+  const retry = () => {
+    thinkingSince.current = Date.now();
+    onStart?.(self ? null : answers);
   };
 
   const topIndex = ideas ? ideas.length - 1 : -1;
@@ -144,12 +146,10 @@ export function GiftReveal({
         return;
       }
       if (i === topIndex) {
-        sfx.fanfare();
         buzz(40);
         // The top pick's reason is the payoff: show it without another tap.
         setTimeout(() => setOpen(i), reduced ? 0 : 1100);
       } else {
-        sfx.flip();
         buzz(12);
       }
       setRevealed((r) => new Set(r).add(i));
@@ -157,17 +157,12 @@ export function GiftReveal({
     [ideas, revealed, topIndex, othersOpen, reduced]
   );
 
-  // Opens the rest one after another (not all at once: a cascade reads as a
-  // reveal, a simultaneous flip as a page refresh). The top pick stays closed.
+  // Opens the rest one after another (a cascade reads as a reveal, a
+  // simultaneous flip as a page refresh). The top pick stays closed.
   const flipAll = () => {
     if (!ideas) return;
     const hidden = ideas.map((_, i) => i).filter((i) => i !== topIndex && !revealed.has(i));
-    hidden.forEach((i, n) =>
-      setTimeout(() => {
-        sfx.flip();
-        setRevealed((r) => new Set(r).add(i));
-      }, reduced ? 0 : n * 140)
-    );
+    hidden.forEach((i, n) => setTimeout(() => setRevealed((r) => new Set(r).add(i)), reduced ? 0 : n * 140));
   };
 
   useEffect(() => {
@@ -177,253 +172,255 @@ export function GiftReveal({
     }
   }, [phase, ideas, revealed]);
 
-  const toggleKeep = (id: string) => {
-    setKept((k) => {
-      const n = new Set(k);
-      if (n.has(id)) n.delete(id);
-      else {
-        n.add(id);
-        sfx.save();
-        buzz(10);
-      }
-      return n;
-    });
+  const restart = () => {
+    setPhase("questions");
+    setStep(0);
+    setAnswers(EMPTY);
+    setRevealed(new Set());
   };
 
-  const restart = () => {
-    setPhase("intro");
-    setStep(0);
-    setAnswers({ occasion: null, budget: null, style: null });
-    setRevealed(new Set());
-    setKept(new Set());
-  };
+  const tableTitle =
+    phase === "done"
+      ? self
+        ? "Idėjos tau"
+        : "Idėjos dovanai"
+      : othersOpen
+        ? "O dabar – geriausia"
+        : "Atverk korteles";
+  const tableLead =
+    phase === "done"
+      ? "Paspausk kortelę, kad pamatytum, kodėl ją parinkome."
+      : othersOpen
+        ? "Tamsioji kortelė – mūsų pirmas pasirinkimas."
+        : ideas
+          ? `Atversta ${revealed.size} iš ${ideas.length}. Tamsioji atsivers paskutinė.`
+          : "";
 
   return (
-    <div className="relative mx-auto flex min-h-[100svh] w-full max-w-[560px] flex-col px-5 pb-8 pt-5">
+    <div className="relative mx-auto flex min-h-[100svh] w-full max-w-[1240px] flex-col px-5 pb-8 pt-4 lg:px-10 lg:pb-10 lg:pt-6">
       {/* top bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Uždaryti"
-              className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-(--nr-muted) transition-colors hover:bg-(--nr-tile) hover:text-(--nr-ink)"
-            >
-              <LuX className="h-5 w-5" />
-            </button>
-          )}
-          <RecipientChip recipient={recipient} />
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSoundOn(!sound);
-            setSound(!sound);
-          }}
-          className="grid h-11 w-11 place-items-center rounded-full text-(--nr-muted) transition-colors hover:bg-(--nr-tile) hover:text-(--nr-ink)"
-          aria-label={sound ? "Išjungti garsą" : "Įjungti garsą"}
-        >
-          {sound ? <LuVolume2 className="h-5 w-5" /> : <LuVolumeX className="h-5 w-5" />}
-        </button>
+      <div className="flex items-center gap-1">
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Uždaryti"
+            className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-(--nr-muted) transition-colors hover:bg-(--nr-tile) hover:text-(--nr-ink)"
+          >
+            <LuX className="h-5 w-5" />
+          </button>
+        )}
+        <RecipientChip recipient={recipient} />
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
         {phase === "intro" && (
           <Scene key="intro" reduced={reduced}>
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-              <GiftBox state="idle" reduced={reduced} />
-              <p className="nr-overline mt-10 text-(--nr-gold-strong)">Dovanų idėjos su DI</p>
-              <h1 className="mt-2 font-(family-name:--font-heading) text-[40px] font-bold leading-[1.05] tracking-tight text-(--nr-ink)">
-                Atverk dovanas
-              </h1>
-              <p className="mt-3 max-w-[30ch] text-[16px] leading-relaxed text-(--nr-muted)">
-                Trys greiti klausimai, ir sudėsime šešias dovanų idėjas.
-              </p>
-              <PrimaryButton
-                className="mt-8"
-                onClick={() => {
-                  sfx.tap();
-                  setPhase("questions");
-                }}
-              >
-                Pradėti <LuArrowRight className="h-5 w-5" />
-              </PrimaryButton>
-            </div>
+            <Split
+              mainFirst
+              aside={
+                <div className="text-center lg:text-left">
+                  <h1 className="font-(family-name:--font-heading) text-[40px] font-bold leading-[1.02] tracking-tight text-(--nr-ink) lg:text-[56px]">
+                    Atverk dovanas
+                  </h1>
+                  <p className="mx-auto mt-3 max-w-[32ch] text-[16px] leading-relaxed text-(--nr-muted) lg:mx-0 lg:text-[18px]">
+                    Trys greiti klausimai, ir pagal norų sąrašą sudėsime šešias dovanų idėjas.
+                  </p>
+                  <PrimaryButton
+                    className="mx-auto mt-8 lg:mx-0"
+                    onClick={() => {
+                      buzz(8);
+                      setPhase("questions");
+                    }}
+                  >
+                    Pradėti <LuArrowRight className="h-5 w-5" />
+                  </PrimaryButton>
+                </div>
+              }
+              main={
+                <div className="grid place-items-center pt-6 lg:pt-0">
+                  <GiftBox state="idle" reduced={reduced} big />
+                </div>
+              }
+            />
           </Scene>
         )}
 
         {phase === "questions" && (
           <Scene key="questions" reduced={reduced}>
-            <div className="flex flex-1 flex-col justify-center">
-              <Dots total={QUESTIONS.length} current={step} />
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={step}
-                  initial={reduced ? { opacity: 0 } : { opacity: 0, x: 40 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, x: -40 }}
-                  transition={SPRING}
-                >
-                  <h2 className="mt-6 font-(family-name:--font-heading) text-[30px] font-bold leading-tight text-(--nr-ink)">
-                    {QUESTIONS[step].title}
-                  </h2>
-                  <div className="mt-6 grid gap-3">
-                    {QUESTIONS[step].options.map((o, i) => {
-                      const picked = answers[QUESTIONS[step].key] === o.value;
-                      return (
-                        <motion.button
-                          key={o.value}
-                          type="button"
-                          onClick={() => answer(QUESTIONS[step].key, o.value)}
-                          initial={reduced ? false : { opacity: 0, y: 14 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ ...SPRING, delay: reduced ? 0 : 0.05 + i * 0.06 }}
-                          whileTap={reduced ? undefined : { scale: 0.97 }}
-                          className={`flex min-h-16 items-center gap-4 rounded-2xl border px-5 text-left text-[18px] font-semibold transition-colors ${
-                            picked
-                              ? "border-(--nr-ink) bg-(--nr-yellow) text-(--nr-ink)"
-                              : "border-(--nr-border) bg-white text-(--nr-ink) hover:border-(--nr-ink)/40"
-                          }`}
-                        >
-                          <span className="text-2xl" aria-hidden>
-                            {o.emoji}
-                          </span>
-                          {o.label}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={step}
+                className="flex flex-1 flex-col"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, x: 40 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, x: -40 }}
+                transition={SPRING}
+              >
+                <Split
+                  aside={
+                    <div>
+                      <Dots total={QUESTIONS.length} current={step} />
+                      <h2 className="mt-6 font-(family-name:--font-heading) text-[30px] font-bold leading-tight text-(--nr-ink) lg:text-[44px]">
+                        {QUESTIONS[step].title}
+                      </h2>
+                    </div>
+                  }
+                  main={
+                    <div className="grid w-full gap-3 lg:max-w-[460px]">
+                      {QUESTIONS[step].options.map((o, i) => {
+                        const picked = answers[QUESTIONS[step].key] === o.value;
+                        return (
+                          <motion.button
+                            key={o.value}
+                            type="button"
+                            onClick={() => answer(QUESTIONS[step].key, o.value)}
+                            initial={reduced ? false : { opacity: 0, y: 14 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ ...SPRING, delay: reduced ? 0 : 0.05 + i * 0.06 }}
+                            whileTap={reduced ? undefined : { scale: 0.97 }}
+                            className={`flex min-h-16 items-center gap-4 rounded-2xl border px-5 text-left text-[18px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--nr-ink) lg:min-h-[72px] ${
+                              picked
+                                ? "border-(--nr-ink) bg-(--nr-yellow) text-(--nr-ink)"
+                                : "border-(--nr-border) bg-white text-(--nr-ink) hover:border-(--nr-ink)/40"
+                            }`}
+                          >
+                            <span className="text-2xl" aria-hidden>
+                              {o.emoji}
+                            </span>
+                            {o.label}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  }
+                />
+              </motion.div>
+            </AnimatePresence>
           </Scene>
         )}
 
         {phase === "thinking" && (
           <Scene key="thinking" reduced={reduced}>
             {error ? (
-              <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <GiftBox state="idle" reduced={reduced} />
-                <p className="mt-8 max-w-[30ch] text-[17px] leading-relaxed text-(--nr-ink)">{error}</p>
-                <PrimaryButton
-                  className="mt-6"
-                  onClick={() => {
-                    sfx.tap();
-                    thinkingSince.current = Date.now();
-                    onAnswers?.(answers);
-                  }}
-                >
-                  <LuRotateCcw className="h-5 w-5" /> Bandyti dar kartą
-                </PrimaryButton>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep(0);
-                    setPhase("questions");
-                  }}
-                  className="mt-3 min-h-11 rounded-full px-4 text-[15px] font-semibold text-(--nr-muted) hover:text-(--nr-ink)"
-                >
-                  Keisti atsakymus
-                </button>
-              </div>
+              <Split
+                mainFirst
+                aside={
+                  <div className="text-center lg:text-left">
+                    <p className="mx-auto max-w-[30ch] text-[18px] leading-relaxed text-(--nr-ink) lg:mx-0 lg:text-[22px]">
+                      {error}
+                    </p>
+                    <div className="mt-6 flex flex-col items-center gap-2 lg:items-start">
+                      <PrimaryButton onClick={retry}>
+                        <LuRotateCcw className="h-5 w-5" /> Bandyti dar kartą
+                      </PrimaryButton>
+                      {!self && (
+                        <button
+                          type="button"
+                          onClick={restart}
+                          className="min-h-11 rounded-full px-4 text-[15px] font-semibold text-(--nr-muted) hover:text-(--nr-ink)"
+                        >
+                          Keisti atsakymus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                }
+                main={
+                  <div className="grid place-items-center pt-6 lg:pt-0">
+                    <GiftBox state="idle" reduced={reduced} big />
+                  </div>
+                }
+              />
             ) : (
-              <Thinking wishTitles={wishTitles} reduced={reduced} />
+              <Thinking wishTitles={wishTitles} reduced={reduced} self={self} />
             )}
           </Scene>
         )}
 
         {(phase === "deal" || phase === "reveal" || phase === "done") && ideas && (
           <Scene key="table" reduced={reduced}>
-            <div className="pt-6">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={phase === "done" ? "done" : othersOpen ? "top" : "tap"}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <h2 className="font-(family-name:--font-heading) text-[26px] font-bold leading-tight text-(--nr-ink)">
-                    {phase === "done"
-                      ? "Štai tavo šešios idėjos"
-                      : othersOpen
-                        ? "O dabar – geriausia"
-                        : "Liesk kortelę, kad atverstum"}
-                  </h2>
-                  <p className="mt-1 text-[15px] text-(--nr-muted)">
-                    {phase === "done"
-                      ? canKeep
-                        ? "Pažymėk širdele tas, kurias nori išsaugoti."
-                        : "Liesk kortelę, kad pamatytum, kodėl ją parinkome."
-                      : othersOpen
-                        ? "Paskutinė kortelė – mūsų pirmas pasirinkimas."
-                        : `Atversta ${revealed.size} iš ${ideas.length} · tamsioji atsivers paskutinė`}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="mt-5 grid grid-cols-3 gap-2.5" style={{ perspective: 1200 }}>
-                {ideas.map((idea, i) => (
-                  <Card
-                    key={idea.id}
-                    idea={idea}
-                    index={i}
-                    top={i === topIndex}
-                    locked={i === topIndex && !othersOpen}
-                    beckon={i === topIndex && othersOpen && !revealed.has(i)}
-                    revealed={revealed.has(i)}
-                    kept={kept.has(idea.id)}
-                    canKeep={canKeep}
-                    dealing={phase === "deal"}
-                    reduced={reduced}
-                    onFlip={() => flip(i)}
-                    onOpen={() => setOpen(i)}
-                    onKeep={() => toggleKeep(idea.id)}
-                  />
-                ))}
-              </div>
-
-              <div className="mt-6 flex flex-col items-center gap-3">
-                {phase === "reveal" && !othersOpen && revealed.size < ideas.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={flipAll}
-                    className="min-h-11 rounded-full px-4 text-[15px] font-semibold text-(--nr-ink) underline decoration-(--nr-yellow-deep) decoration-2 underline-offset-4"
-                  >
-                    Atversti visas iš karto
-                  </button>
-                )}
-                {phase === "done" && (
-                  <motion.div
-                    className="flex w-full flex-col items-center gap-3"
-                    initial={reduced ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={SPRING}
-                  >
-                    {canKeep ? (
-                      <PrimaryButton disabled={!kept.size} onClick={() => onSave?.([...kept])} className="w-full">
-                        <LuHeart className="h-5 w-5" />
-                        {kept.size ? `Išsaugoti ${kept.size} į norų sąrašą` : "Pažymėk bent vieną"}
-                      </PrimaryButton>
-                    ) : (
-                      onClose && (
-                        <PrimaryButton onClick={onClose} className="w-full">
-                          Grįžti į norų sąrašą
-                        </PrimaryButton>
-                      )
-                    )}
-                    <button
-                      type="button"
-                      onClick={restart}
-                      className="flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-(--nr-muted) hover:text-(--nr-ink)"
+            <Split
+              top
+              aside={
+                <div className="pt-4 lg:pt-0">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={phase === "done" ? "done" : othersOpen ? "top" : "tap"}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      <LuRotateCcw className="h-4 w-4" /> Bandyti dar kartą
-                    </button>
-                  </motion.div>
-                )}
-              </div>
-            </div>
+                      <h2 className="font-(family-name:--font-heading) text-[26px] font-bold leading-tight text-(--nr-ink) lg:text-[44px]">
+                        {tableTitle}
+                      </h2>
+                      <p className="mt-1 text-[15px] text-(--nr-muted) lg:mt-3 lg:text-[17px]">{tableLead}</p>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {wishTitles.length > 0 && (
+                    <div className="mt-10 hidden lg:block">
+                      <p className="text-[14px] font-semibold text-(--nr-ink)">Parinkta pagal norus</p>
+                      <ul className="mt-3 flex flex-wrap gap-1.5">
+                        {wishTitles.slice(0, 6).map((w) => (
+                          <li
+                            key={w}
+                            className="max-w-[240px] truncate rounded-full border border-(--nr-border) bg-white px-3 py-1 text-[13px] text-(--nr-ink)"
+                          >
+                            {w}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="mt-4 hidden flex-col items-start gap-3 lg:mt-10 lg:flex">
+                    <TableActions
+                      phase={phase}
+                      self={self}
+                      canFlipAll={phase === "reveal" && !othersOpen && revealed.size < ideas.length - 1}
+                      onFlipAll={flipAll}
+                      onClose={onClose}
+                      onRestart={restart}
+                      reduced={reduced}
+                    />
+                  </div>
+                </div>
+              }
+              main={
+                <div className="mt-5 lg:mt-0">
+                  <Table count={ideas.length}>
+                    {ideas.map((idea, i) => (
+                      <Card
+                        key={idea.id}
+                        idea={idea}
+                        index={i}
+                        top={i === topIndex}
+                        locked={i === topIndex && !othersOpen}
+                        beckon={i === topIndex && othersOpen && !revealed.has(i)}
+                        revealed={revealed.has(i)}
+                        dealing={phase === "deal"}
+                        reduced={reduced}
+                        onFlip={() => flip(i)}
+                        onOpen={() => setOpen(i)}
+                      />
+                    ))}
+                  </Table>
+                  <div className="mt-6 flex flex-col items-center gap-3 lg:hidden">
+                    <TableActions
+                      phase={phase}
+                      self={self}
+                      canFlipAll={phase === "reveal" && !othersOpen && revealed.size < ideas.length - 1}
+                      onFlipAll={flipAll}
+                      onClose={onClose}
+                      onRestart={restart}
+                      reduced={reduced}
+                    />
+                  </div>
+                </div>
+              }
+            />
           </Scene>
         )}
       </AnimatePresence>
@@ -431,13 +428,117 @@ export function GiftReveal({
       <DetailSheet
         idea={open != null && ideas ? ideas[open] : null}
         top={open === topIndex}
-        kept={open != null && ideas ? kept.has(ideas[open].id) : false}
-        canKeep={canKeep}
-        onKeep={() => open != null && ideas && toggleKeep(ideas[open].id)}
         onClose={() => setOpen(null)}
         reduced={reduced}
       />
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------- layout */
+
+/**
+ * Phones: one column (`mainFirst` puts the scene above the words).
+ * lg: words in a fixed left column, the scene filling the right.
+ */
+function Split({
+  aside,
+  main,
+  mainFirst = false,
+  top = false,
+}: {
+  aside: React.ReactNode;
+  main: React.ReactNode;
+  mainFirst?: boolean;
+  /** Align to the top instead of centring (the card table). */
+  top?: boolean;
+}) {
+  return (
+    <div
+      className={`mx-auto flex w-full max-w-[560px] flex-1 flex-col lg:mx-0 lg:grid lg:max-w-none lg:grid-cols-[minmax(300px,400px)_1fr] lg:gap-16 ${
+        top ? "lg:items-start lg:pt-8" : "justify-center lg:items-center"
+      }`}
+    >
+      <div className={mainFirst ? "order-2 lg:order-none" : ""}>{aside}</div>
+      <div className={`${mainFirst ? "order-1 lg:order-none" : "mt-8 lg:mt-0"} flex min-w-0 flex-col ${top ? "" : "lg:items-center"}`}>
+        {main}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The card table. Phones: cards straight on the page. lg: a dark ink table
+ * whose grid is capped so every row fits the viewport (cards are 3:4).
+ */
+function Table({ count, children }: { count: number; children: React.ReactNode }) {
+  const rows = Math.ceil(count / 3);
+  // Height left for rows on lg: viewport minus top bar, padding and table
+  // padding (~13rem), minus row gaps. Card width = row height * 3/4.
+  const width = `calc(((100svh - 13rem - ${(rows - 1) * 1.25}rem) / ${rows}) * 0.75 * 3 + 2.5rem)`;
+  return (
+    <div className="lg:flex lg:justify-center lg:rounded-[36px] lg:bg-(--nr-ink) lg:px-10 lg:py-9">
+      <div
+        className="mx-auto grid w-full grid-cols-3 gap-2.5 lg:max-w-(--table-w) lg:gap-5"
+        style={{ perspective: 1200, ["--table-w" as string]: width }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function TableActions({
+  phase,
+  self,
+  canFlipAll,
+  onFlipAll,
+  onClose,
+  onRestart,
+  reduced,
+}: {
+  phase: Phase;
+  self: boolean;
+  canFlipAll: boolean;
+  onFlipAll: () => void;
+  onClose?: () => void;
+  onRestart: () => void;
+  reduced: boolean;
+}) {
+  if (canFlipAll) {
+    return (
+      <button
+        type="button"
+        onClick={onFlipAll}
+        className="min-h-11 rounded-full px-1 text-[15px] font-semibold text-(--nr-ink) underline decoration-(--nr-yellow-deep) decoration-2 underline-offset-4"
+      >
+        Atversti visas iš karto
+      </button>
+    );
+  }
+  if (phase !== "done") return null;
+  return (
+    <motion.div
+      className="flex w-full flex-col items-center gap-2 lg:items-start"
+      initial={reduced ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={SPRING}
+    >
+      {onClose && (
+        <PrimaryButton onClick={onClose} className="w-full lg:w-auto">
+          {self ? "Grįžti į idėjas" : "Grįžti"}
+        </PrimaryButton>
+      )}
+      {!self && (
+        <button
+          type="button"
+          onClick={onRestart}
+          className="flex min-h-11 items-center gap-2 rounded-full px-1 text-[15px] font-semibold text-(--nr-muted) hover:text-(--nr-ink)"
+        >
+          <LuRotateCcw className="h-4 w-4" /> Atsakyti kitaip
+        </button>
+      )}
+    </motion.div>
   );
 }
 
@@ -509,10 +610,10 @@ function Dots({ total, current }: { total: number; current: number }) {
 
 /* ---------------------------------------------------------------- the box */
 
-function GiftBox({ state, reduced }: { state: "idle" | "thinking"; reduced: boolean }) {
+function GiftBox({ state, reduced, big = false }: { state: "idle" | "thinking"; reduced: boolean; big?: boolean }) {
   const thinking = state === "thinking";
   return (
-    <div className="relative h-40 w-40">
+    <div className={`relative ${big ? "h-44 w-44 lg:h-72 lg:w-72" : "h-40 w-40"}`}>
       {/* glow */}
       <motion.div
         className="absolute inset-0 rounded-full bg-(--nr-yellow)"
@@ -563,15 +664,13 @@ function GiftBox({ state, reduced }: { state: "idle" | "thinking"; reduced: bool
 
 // No name inside sentences: Lithuanian names decline (Tomas, Tomo, Tomui),
 // and guessing the case from a display name goes wrong often enough.
-const STATUS = () => [
-  "Peržiūrime norų sąrašą…",
-  "Ieškome to, ko dar neturi…",
-  "Renkame iš 69 000 idėjų…",
-  "Dedame į dėžutę…",
-];
+const STATUS = (self: boolean) =>
+  self
+    ? ["Peržiūrime tavo norus…", "Ieškome to, ko dar neturi…", "Renkame iš 65 000 idėjų…", "Dedame į dėžutę…"]
+    : ["Peržiūrime norų sąrašą…", "Ieškome to, ko dar neturi…", "Renkame iš 65 000 idėjų…", "Dedame į dėžutę…"];
 
-function Thinking({ wishTitles, reduced }: { wishTitles: string[]; reduced: boolean }) {
-  const lines = useMemo(() => STATUS(), []);
+function Thinking({ wishTitles, reduced, self }: { wishTitles: string[]; reduced: boolean; self: boolean }) {
+  const lines = useMemo(() => STATUS(self), [self]);
   const [line, setLine] = useState(0);
   const [wish, setWish] = useState(0);
 
@@ -588,11 +687,10 @@ function Thinking({ wishTitles, reduced }: { wishTitles: string[]; reduced: bool
   // and shrinks away. Transform/opacity only.
   const visible = wishTitles.length ? [0, 1, 2, 3].map((k) => wish - k).filter((n) => n >= 0) : [];
 
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center text-center">
-      <div className="relative h-[300px] w-full">
+  const scene = (
+      <div className="relative h-[300px] w-full lg:h-[520px]">
         <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2">
-          <GiftBox state="thinking" reduced={reduced} />
+          <GiftBox state="thinking" reduced={reduced} big />
         </div>
         {!reduced &&
           visible.map((n) => {
@@ -601,7 +699,7 @@ function Thinking({ wishTitles, reduced }: { wishTitles: string[]; reduced: bool
             return (
               <motion.span
                 key={n}
-                className="absolute left-1/2 top-[52%] max-w-[60%] truncate rounded-full border border-(--nr-border) bg-white px-3 py-1.5 text-[13px] font-medium text-(--nr-ink) shadow-sm"
+                className="absolute left-1/2 top-[52%] max-w-[60%] truncate rounded-full border border-(--nr-border) bg-white px-3 py-1.5 text-[13px] font-medium text-(--nr-ink) shadow-sm lg:max-w-[340px] lg:px-4 lg:py-2 lg:text-[15px]"
                 initial={{ x: fromLeft ? -230 : 90, y: -120 + row * 26, opacity: 0, scale: 1 }}
                 animate={{ x: -40, y: -10, opacity: [0, 1, 1, 0], scale: [1, 1, 0.8, 0.3] }}
                 transition={{ duration: 2.4, ease: [0.3, 0, 0.2, 1], times: [0, 0.15, 0.7, 1] }}
@@ -611,11 +709,19 @@ function Thinking({ wishTitles, reduced }: { wishTitles: string[]; reduced: bool
             );
           })}
       </div>
-      <div className="h-8">
+  );
+
+  return (
+    <Split
+      mainFirst
+      main={scene}
+      aside={
+    <div className="text-center lg:text-left">
+      <div className="h-8 lg:h-auto">
         <AnimatePresence mode="wait">
           <motion.p
             key={line}
-            className="text-[17px] font-semibold text-(--nr-ink)"
+            className="text-[17px] font-semibold text-(--nr-ink) lg:font-(family-name:--font-heading) lg:text-[40px] lg:font-bold lg:leading-tight"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -626,8 +732,10 @@ function Thinking({ wishTitles, reduced }: { wishTitles: string[]; reduced: bool
           </motion.p>
         </AnimatePresence>
       </div>
-      <p className="mt-1 text-[14px] text-(--nr-muted)">Paprastai užtrunka iki 20 sekundžių</p>
+      <p className="mt-1 text-[14px] text-(--nr-muted) lg:mt-4 lg:text-[16px]">Paprastai užtrunka iki 20 sekundžių</p>
     </div>
+      }
+    />
   );
 }
 
@@ -640,13 +748,10 @@ function Card({
   locked,
   beckon,
   revealed,
-  kept,
-  canKeep,
   dealing,
   reduced,
   onFlip,
   onOpen,
-  onKeep,
 }: {
   idea: RevealIdea;
   index: number;
@@ -654,13 +759,10 @@ function Card({
   locked: boolean;
   beckon: boolean;
   revealed: boolean;
-  kept: boolean;
-  canKeep: boolean;
   dealing: boolean;
   reduced: boolean;
   onFlip: () => void;
   onOpen: () => void;
-  onKeep: () => void;
 }) {
   // Deal: each card flies in from above the table with a little spin, staggered.
   const tilt = ((index * 53) % 11) - 5;
@@ -694,7 +796,7 @@ function Card({
           onFlip();
         }}
         aria-label={revealed ? `${idea.title}, ${formatPrice(idea.price)}` : locked ? "Atversk kitas korteles" : "Atversti kortelę"}
-        className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-(--nr-ink) focus-visible:ring-offset-2 focus-visible:ring-offset-(--nr-cream)"
+        className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-(--nr-ink) focus-visible:ring-offset-2 focus-visible:ring-offset-(--nr-cream) lg:focus-visible:ring-(--nr-yellow) lg:focus-visible:ring-offset-(--nr-ink)"
         style={{ transformStyle: "preserve-3d" }}
         animate={
           reduced
@@ -709,7 +811,7 @@ function Card({
       >
         {/* back */}
         <div
-          className={`absolute inset-0 overflow-hidden rounded-2xl ${top ? "bg-(--nr-ink)" : "bg-(--nr-yellow)"} ${reduced && revealed ? "hidden" : ""}`}
+          className={`absolute inset-0 overflow-hidden rounded-2xl ${top ? "bg-(--nr-ink) lg:bg-[#3a342a] lg:ring-2 lg:ring-inset lg:ring-(--nr-yellow)/70" : "bg-(--nr-yellow)"} ${reduced && revealed ? "hidden" : ""}`}
           style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
         >
           <CardBack top={top} index={index} reduced={reduced} />
@@ -727,27 +829,6 @@ function Card({
         </div>
       </motion.button>
       </motion.div>
-
-      {revealed && canKeep && (
-        <motion.button
-          type="button"
-          onClick={onKeep}
-          aria-pressed={kept}
-          aria-label={kept ? "Nebesaugoti" : "Išsaugoti"}
-          className="absolute right-0 top-0 z-10 p-1.5"
-          initial={reduced ? false : { scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ ...SPRING, delay: reduced ? 0 : 0.35 }}
-        >
-          <motion.span
-            className={`grid h-8 w-8 place-items-center rounded-full shadow-sm ${kept ? "bg-(--nr-ink) text-(--nr-yellow)" : "bg-white/95 text-(--nr-ink)"}`}
-            animate={kept && !reduced ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <LuHeart className={`h-4 w-4 ${kept ? "fill-current" : ""}`} />
-          </motion.span>
-        </motion.button>
-      )}
 
       {!reduced && burst > 0 && <Burst key={`burst-${burst}`} big={top} />}
     </motion.div>
@@ -803,7 +884,7 @@ function CardFront({ idea, top, revealed, reduced }: { idea: RevealIdea; top: bo
         )}
         {top && (
           <motion.span
-            className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-(--nr-yellow) px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-(--nr-ink)"
+            className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-(--nr-yellow) px-1.5 py-0.5 text-[9px] font-bold text-(--nr-ink) lg:left-2.5 lg:top-2.5 lg:px-2 lg:text-[11px]"
             initial={reduced ? false : { scale: 0.4, opacity: 0 }}
             animate={revealed ? { scale: 1, opacity: 1 } : {}}
             transition={{ ...SPRING, delay: 0.4 }}
@@ -812,15 +893,15 @@ function CardFront({ idea, top, revealed, reduced }: { idea: RevealIdea; top: bo
           </motion.span>
         )}
         {idea.local && (
-          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-(--nr-ink)">
-            Lietuvos kūrėjas
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-(--nr-ink) lg:bottom-2.5 lg:left-2.5 lg:px-2 lg:text-[11px]">
+            LT parduotuvė
           </span>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col p-2 text-left">
-        {idea.brand && <span className="truncate text-[11px] font-semibold text-(--nr-ink)">{idea.brand}</span>}
-        <span className="line-clamp-2 text-[11px] leading-snug text-(--nr-muted)">{idea.title}</span>
-                <span className="mt-auto pt-0.5 text-[12.5px] font-bold tabular-nums text-(--nr-ink)">{formatPrice(idea.price)}</span>
+      <div className="flex min-w-0 flex-1 flex-col p-2 text-left lg:p-3.5">
+        {idea.brand && <span className="truncate text-[11px] font-semibold text-(--nr-ink) lg:text-[13px]">{idea.brand}</span>}
+        <span className="line-clamp-2 text-[11px] leading-snug text-(--nr-muted) lg:text-[13px]">{idea.title}</span>
+        <span className="mt-auto pt-0.5 text-[12.5px] font-bold tabular-nums text-(--nr-ink) lg:text-[16px]">{formatPrice(idea.price)}</span>
       </div>
     </div>
   );
@@ -866,17 +947,11 @@ function Burst({ big }: { big: boolean }) {
 function DetailSheet({
   idea,
   top,
-  kept,
-  canKeep,
-  onKeep,
   onClose,
   reduced,
 }: {
   idea: RevealIdea | null;
   top: boolean;
-  kept: boolean;
-  canKeep: boolean;
-  onKeep: () => void;
   onClose: () => void;
   reduced: boolean;
 }) {
@@ -934,8 +1009,8 @@ function DetailSheet({
               </div>
               <div className="min-w-0 pr-8">
                 {top && (
-                  <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-(--nr-yellow) px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-(--nr-ink)">
-                    <LuSparkles className="h-3 w-3" /> Geriausias
+                  <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-(--nr-yellow) px-2 py-0.5 text-[11px] font-bold text-(--nr-ink)">
+                    <LuSparkles className="h-3 w-3" /> Geriausia
                   </span>
                 )}
                 {idea.brand && <div className="text-[14px] font-semibold text-(--nr-ink)">{idea.brand}</div>}
@@ -948,19 +1023,7 @@ function DetailSheet({
               <LuSparkles className="mt-0.5 h-4 w-4 shrink-0 text-(--nr-gold-strong)" />
               {idea.reason}
             </div>
-            <div className={`mt-5 grid gap-2 ${canKeep ? "grid-cols-2" : "grid-cols-1"}`}>
-              {canKeep && (
-              <button
-                type="button"
-                onClick={onKeep}
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold ${
-                  kept ? "bg-(--nr-ink) text-white" : "bg-(--nr-yellow) text-(--nr-ink)"
-                }`}
-              >
-                <LuHeart className={`h-4 w-4 ${kept ? "fill-current" : ""}`} />
-                {kept ? "Išsaugota" : "Išsaugoti"}
-              </button>
-              )}
+            <div className="mt-5">
               <a
                 href={idea.href ?? "#"}
                 target={idea.href ? "_blank" : undefined}
@@ -968,9 +1031,9 @@ function DetailSheet({
                 onClick={(e) => {
                   if (!idea.href) e.preventDefault();
                 }}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-(--nr-border) text-[15px] font-semibold text-(--nr-ink)"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-(--nr-ink) text-[15px] font-semibold text-white hover:bg-(--nr-ink-soft)"
               >
-                Parduotuvėje <LuExternalLink className="h-4 w-4" />
+                Žiūrėti parduotuvėje <LuExternalLink className="h-4 w-4" />
               </a>
             </div>
           </motion.div>

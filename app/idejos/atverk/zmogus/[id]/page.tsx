@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
 import { canUseReveal } from "@/lib/gifts/revealGate";
@@ -9,7 +9,7 @@ import { SignInGate } from "../../_components/SignInGate";
 
 export const metadata: Metadata = { title: "NoriuTo - Atverk dovanas", robots: { index: false } };
 
-/** The game for one person: every list of theirs the viewer can open. */
+/** Buying for someone: every list of theirs the viewer can open + 3 questions. */
 export default async function PersonRevealPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -18,15 +18,18 @@ export default async function PersonRevealPage({ params }: { params: Promise<{ i
   } = await supabase.auth.getUser();
   if (!isAccountUser(user)) return <SignInGate next={`/idejos/atverk/zmogus/${id}`} />;
   if (!(await canUseReveal(user.id))) notFound();
+  if (id === user.id) redirect("/idejos/atverk/sau");
 
   const subject = await personSubject(supabase, user.id, id);
   if (!subject) notFound();
 
   return (
     <RevealClient
-      subject={subject.key}
-      recipient={{ name: id === user.id ? "Sau" : subject.name, avatarUrl: subject.avatarUrl }}
+      mode="other"
+      userId={id}
+      recipient={{ name: subject.name, avatarUrl: subject.avatarUrl }}
       wishTitles={subject.wishes.map((w) => w.title)}
+      backHref={`/zmones/${id}`}
     />
   );
 }

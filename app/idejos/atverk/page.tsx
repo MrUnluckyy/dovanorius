@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isAccountUser } from "@/utils/auth/account";
 import { canUseReveal } from "@/lib/gifts/revealGate";
-import { RECIPIENT_SLUGS } from "@/lib/discover/routes";
-import { FREE_RECIPIENTS, recipientLabel } from "@/lib/gifts/revealSubject";
 import { PersonPicker, type PickPerson } from "./_components/PersonPicker";
 import { SignInGate } from "./_components/SignInGate";
 
@@ -13,10 +11,11 @@ export const metadata: Metadata = { title: "NoriuTo - Atverk dovanas", robots: {
 const FOLLOWS_SHOWN = 24;
 
 /**
- * "Kam ieškai dovanos?": the game's front door, reached from /idejos and the
- * dashboard. Everything is read with the viewer's own client (RLS): their own
- * Secret Santa matches (giver = me, pinned: event admins can read them all),
- * the people they follow who have a list they can open, and themselves.
+ * "Kitam": who you are buying for, reached from the Ideas page card. Read
+ * with the viewer's own client (RLS): their Secret Santa matches (giver = me,
+ * pinned: event admins can read them all) and the people they follow who have
+ * a list they can open. Each leads to /idejos/atverk/zmogus/<id>, the same
+ * game a person's profile opens.
  */
 export default async function GiftRevealStartPage() {
   const supabase = await createClient();
@@ -27,7 +26,7 @@ export default async function GiftRevealStartPage() {
   if (!(await canUseReveal(user.id))) notFound();
 
   const since = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
-  const [{ data: matches }, { data: follows }, { count: ownBoards }] = await Promise.all([
+  const [{ data: matches }, { data: follows }] = await Promise.all([
     supabase
       .from("ss_assignments")
       .select("receiver, event_id, ss_events!inner(name, status, event_date)")
@@ -40,7 +39,6 @@ export default async function GiftRevealStartPage() {
       .eq("follower_id", user.id)
       .order("created_at", { ascending: false })
       .limit(80),
-    supabase.from("boards").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
   ]);
 
   const santaIds = [...new Set((matches ?? []).map((m) => m.receiver as string))];
@@ -90,8 +88,6 @@ export default async function GiftRevealStartPage() {
     <PersonPicker
       santa={santa}
       people={shownFollows.map((id) => person(id))}
-      self={(ownBoards ?? 0) > 0 ? user.id : null}
-      types={FREE_RECIPIENTS.map((k) => ({ slug: RECIPIENT_SLUGS[k], label: recipientLabel(k) }))}
     />
   );
 }
