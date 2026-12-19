@@ -9,11 +9,12 @@ export type SampleRound = {
   items: { content: ItemContent; secret?: ItemSecret }[];
 };
 
-export type PackId = "christmas" | "nineties" | "lithuania" | "pop" | "funny";
+export type PackId = "christmas" | "party" | "nineties" | "lithuania" | "pop" | "funny";
 
 /** Ready-made programs offered when creating a game night. `skin` is the suggested look. */
 export const PACKS: { id: PackId; emoji: string; skin: "noriuto" | "nineties" | "sweater"; label: Record<Lang, string> }[] = [
   { id: "christmas", emoji: "🎄", skin: "sweater", label: { lt: "Kalėdos", en: "Christmas" } },
+  { id: "party", emoji: "🎉", skin: "sweater", label: { lt: "Kalėdų vakarėlis: piešk, rodyk, spėk", en: "Christmas party mix" } },
   { id: "nineties", emoji: "📼", skin: "nineties", label: { lt: "90-ieji", en: "The 90s" } },
   { id: "lithuania", emoji: "🇱🇹", skin: "noriuto", label: { lt: "Lietuva", en: "Lithuania" } },
   { id: "pop", emoji: "🎬", skin: "noriuto", label: { lt: "Pop kultūra", en: "Pop culture" } },
@@ -23,6 +24,7 @@ export const PACKS: { id: PackId; emoji: string; skin: "noriuto" | "nineties" | 
 /** A ready-to-play evening (≈ 60–75 min for 8–12 people). Edit freely in the editor. */
 export function packRounds(lang: Lang, pack: PackId): SampleRound[] {
   switch (pack) {
+    case "party": return partyPack(lang);
     case "nineties": return ninetiesPack(lang);
     case "lithuania": return lithuaniaPack(lang);
     case "pop": return popPack(lang);
@@ -137,6 +139,105 @@ function christmasPack(lang: Lang): SampleRound[] {
       items: [
         { content: { prompt: L("Nufotografuok keisčiausią daiktą šiame kambaryje!", "Photograph the weirdest object in this room!") } },
         { content: { prompt: L("Asmenukė su kuo daugiau žmonių ir kalėdine poza!", "A selfie with as many people as possible in a festive pose!") } },
+      ],
+    },
+  ];
+}
+
+/**
+ * Christmas without the quiz marathon: almost every round is about the people in the room
+ * (who's most likely, drawing, fibs, photos) or a quick guess, with one music round.
+ * Song start times sit on each video's most-replayed part (the chorus); all are embeddable.
+ */
+function partyPack(lang: Lang): SampleRound[] {
+  const lt = lang === "lt";
+  const L = (a: string, b: string) => (lt ? a : b);
+  return [
+    {
+      game: "most_likely",
+      title: L("Kas labiausiai tikėtina…", "Who's most likely to…"),
+      items: [
+        { content: { prompt: L("…suvalgys visus meduolius dar prieš Kalėdas?", "…eat all the gingerbread before Christmas?") } },
+        { content: { prompt: L("…dovanas supakuos likus 5 minutėms?", "…wrap presents 5 minutes before handing them over?") } },
+        { content: { prompt: L("…pirks dovanas kitiems, o grįš su dovana sau?", "…go shopping for others and come back with a present for themselves?") } },
+        { content: { prompt: L("…pirmas pradės traukti kalėdines dainas?", "…be the first to start singing Christmas songs?") } },
+        { content: { prompt: L("…užmigs per Kalėdų filmą?", "…fall asleep during the Christmas movie?") } },
+        { content: { prompt: L("…pažadės nuo sausio sportuoti ir neišsilaikys nė savaitės?", "…promise to work out from January and not last a week?") } },
+      ],
+    },
+    {
+      game: "estimate",
+      title: L("Daugiau ar mažiau?", "Higher or lower?"),
+      items: [
+        { content: { question: L("Kiek kojų iš viso turi Kalėdų Senelio elniai (8 elniai + Rudolfas)?", "How many legs do Santa's reindeer have in total (8 reindeer + Rudolph)?") }, secret: { answer: 36 } },
+        { content: { question: L("Kiek dovanų iš viso gaunama dainoje „The Twelve Days of Christmas“?", "How many gifts in total are given in “The Twelve Days of Christmas”?") }, secret: { answer: 364 } },
+        { content: { question: L("Kiek minučių trunka filmas „Vienas namuose“ (1990)?", "How many minutes long is Home Alone (1990)?"), unit: "min" }, secret: { answer: 103 } },
+        { content: { question: L("Kiek km tiesia linija nuo Vilniaus iki Šiaurės ašigalio?", "How many km in a straight line from Vilnius to the North Pole?"), unit: "km" }, secret: { answer: 3925 } },
+        { content: { question: L("Kiek sekundžių turi gruodžio mėnuo?", "How many seconds are there in December?"), unit: "s" }, secret: { answer: 2678400 } },
+      ],
+    },
+    {
+      game: "draw",
+      title: L("Piešk ir spėk", "Draw and guess"),
+      items: [
+        { content: {}, secret: { answers: [L("Sniego senis", "Snowman"), "sniego senis", "besmegenis", "snowman"] } },
+        { content: {}, secret: { answers: [L("Šiaurės elnias", "Reindeer"), "elnias", "šiaurės elnias", "reindeer"] } },
+        { content: {}, secret: { answers: [L("Rogės", "Sleigh"), "rogės", "rogutės", "sleigh", "sled"] } },
+        { content: {}, secret: { answers: [L("Meduolis", "Gingerbread"), "meduolis", "meduoliai", "meduolinis žmogeliukas", "gingerbread", "gingerbread man"] } },
+        { content: {}, secret: { answers: [L("Pačiūžos", "Ice skates"), "pačiūžos", "pačiūža", "skates", "ice skates"] } },
+        { content: {}, secret: { answers: [L("Varveklis", "Icicle"), "varveklis", "varvekliai", "icicle"] } },
+        { content: {}, secret: { answers: [L("Kaminas", "Chimney"), "kaminas", "chimney"] } },
+        { content: {}, secret: { answers: [L("Kalėdų Senelis", "Santa"), "kalėdų senelis", "senelis", "santa", "santa claus"] } },
+      ],
+    },
+    {
+      game: "race",
+      title: L("Elnių lenktynės", "Reindeer race"),
+      config: { taps: 80, seconds: 30 },
+      items: [{ content: { label: L("Į Šiaurės ašigalį! 🏁", "To the North Pole! 🏁") } }],
+    },
+    {
+      game: "song",
+      title: L("Atspėk dainą", "Name that song"),
+      config: { seconds: 25 },
+      items: [
+        { content: { youtube: "https://www.youtube.com/watch?v=yXQViqx6GMY", start: 53, clip: 12, options: ["Last Christmas", "All I Want for Christmas Is You", "Jingle Bell Rock", "Santa Baby"] }, secret: { correct: 1 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=pkPMzndNvpQ", start: 30, clip: 12, options: ["Kalėdų naktį tylią", "Laukiu Kalėdų", "Švęsim Kalėdas kartu", "Ateina Kalėdos"] }, secret: { correct: 2 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=E8gmARGvPlI", start: 0, clip: 12, options: ["Last Christmas", "Driving Home for Christmas", "Do They Know It's Christmas?", "Merry Christmas Everyone"] }, secret: { correct: 0 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=pLKtclgiE3c", start: 65, clip: 12, options: ["Vėl Kalėdos", "Šalta balta", "Baltos Kalėdos", "Velnias, man patinka Kalėdos"] }, secret: { correct: 3 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=nlR0MkrRklg", start: 7, clip: 12, options: ["Underneath the Tree", "Santa Tell Me", "Mistletoe", "Santa Baby"] }, secret: { correct: 1 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=VNIHnKdNcKU", start: 53, clip: 12, options: ["Kalėdos ištinka", "Tavo rankose per Kalėdas", "Nauji metai", "Kalėdinė naktis"] }, secret: { correct: 0 } },
+      ],
+    },
+    {
+      game: "bluff",
+      title: L("Melas po eglute", "Fib under the tree"),
+      items: [
+        {
+          content: { question: L("Norvegijoje Kūčių vakarą žmonės paslepia savo ___, kad jų nepavogtų raganos.", "In Norway on Christmas Eve, people hide their ___ so witches can't steal them.") },
+          secret: { answer: L("šluotas", "brooms"), answers: ["šluotas", "šluotą", "šluotos", "brooms", "broom"] },
+        },
+        {
+          content: { question: L("Japonijoje populiari Kalėdų vakarienė – maistas iš ___.", "In Japan a popular Christmas dinner comes from ___.") },
+          secret: { answer: "KFC", answers: ["KFC", "Kentucky Fried Chicken"] },
+        },
+        {
+          content: { question: L("Islandijoje sakoma, kad Kalėdų ___ suėda tuos, kurie negavo naujų drabužių.", "In Iceland they say the Yule ___ eats anyone who didn't get new clothes.") },
+          secret: { answer: L("katinas", "cat"), answers: ["katinas", "katė", "katinu", "cat"] },
+        },
+        {
+          content: { question: L("Katalonijoje vaikai muša lazdomis ___, kad šis „iškakotų“ dovanas.", "In Catalonia children beat a ___ with sticks so it will “poop out” presents.") },
+          secret: { answer: L("rąstą", "log"), answers: ["rąstą", "rąstas", "medį", "pliauską", "kaladę", "log", "wooden log"] },
+        },
+      ],
+    },
+    {
+      game: "photo",
+      title: L("Foto medžioklė", "Photo hunt"),
+      config: { seconds: 120, vote_seconds: 40 },
+      items: [
+        { content: { prompt: L("Asmenukė su kuo daugiau žmonių ir kalėdine poza!", "A selfie with as many people as possible in a festive pose!") } },
+        { content: { prompt: L("Pastatyk iš to, kas po ranka, Kalėdų eglutę ir nufotografuok!", "Build a Christmas tree out of whatever is at hand and photograph it!") } },
       ],
     },
   ];

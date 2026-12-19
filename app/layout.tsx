@@ -24,13 +24,13 @@ import { Snowflakes } from "@/components/Snowflakes";
 
 /* Display face — headlines, buttons, numbers (Noriuto design system) */
 const headings = Bricolage_Grotesque({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "600", "700", "800"],
   variable: "--font-heading",
   display: "swap",
 });
 const special = Over_the_Rainbow({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400"],
   variable: "--font-special",
   display: "swap",
@@ -38,7 +38,7 @@ const special = Over_the_Rainbow({
 });
 /* Body / UI face */
 const body = Instrument_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",

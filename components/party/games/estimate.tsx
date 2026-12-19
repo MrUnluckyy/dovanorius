@@ -36,7 +36,7 @@ export function EstimatePhone({ live, d, me }: GameProps) {
       setSent(n);
       try { await submit(item.id, "answer", { value: n }); } catch (x) { setSent(undefined); setErr(errorText(d, x)); }
     }}>
-      <p className="text-xl font-semibold">{item.content.question}</p>
+      <p className="text-lg font-semibold leading-snug">{item.content.question}</p>
       <label className="pg-label">{d.yourGuess}{item.content.unit ? ` (${item.content.unit})` : ""}</label>
       <input className="pg-input text-center text-3xl" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
       <button className="pg-btn" disabled={!value.trim()}>{d.submit}</button>

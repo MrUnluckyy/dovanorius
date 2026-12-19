@@ -226,7 +226,10 @@ export function DrawTv({ live, d }: GameProps) {
     <div className="grid w-full max-w-7xl grid-cols-[1fr_320px] items-start gap-8">
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3 text-3xl"><Chip p={byId.get(ev.state.drawer_id ?? "")} size={56} /> <span className="text-pg-muted">{d.drawingNow}</span></div>
-        <Board live={live} itemId={item.id} editable={false} />
+        {/* bounded by the screen height, so the TV never has to scroll or shrink the whole page */}
+        <div className="mx-auto w-full" style={{ maxWidth: `calc((100dvh - 22rem) * ${ASPECT})` }}>
+          <Board live={live} itemId={item.id} editable={false} />
+        </div>
       </div>
       <div className="flex flex-col gap-3">
         {reveal && <div className="pg-pop pg-card p-5"><Fit max={52} min={22} className="w-full text-center font-bold">{String(reveal.answer ?? "")}</Fit></div>}

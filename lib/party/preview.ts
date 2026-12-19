@@ -3,7 +3,7 @@ import { SKINS, type SkinId } from "@/lib/party/theme";
 import { CHARACTERS } from "@/components/party/characters";
 import { samplePack } from "@/lib/party/samples";
 import { buildBluffOptions, score, DEFAULT_SECONDS } from "@/lib/party/engine/scoring";
-import type { GameKind, Item, LeaderRow, PartyPlayer, Phase, Round, SessionRow, Submission } from "@/lib/party/types";
+import type { GameKind, Item, ItemContent, LeaderRow, PartyPlayer, Phase, Round, SessionRow, Submission } from "@/lib/party/types";
 
 /**
  * A believable game state for any skin × game × phase, without a database:
@@ -20,7 +20,14 @@ function photo(color: string, label: string) {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lang: "lt" | "en"; now: number }): Live {
+/** ?long=1: worst-case text, to check that nothing ever needs scrolling. */
+const LONG: Partial<Record<GameKind, ItemContent>> = {
+  emoji: { emojis: "Last Christmas I gave you my heart, but the very next day you ___ it away. This year, to save me from tears, I'll give it to someone special", hint: "Užbaik dainos eilutę" },
+  quiz: { question: "Kurie du miestai iki šiol ginčijasi, kuris iš jų pirmasis pastatė viešą Kalėdų eglę miesto aikštėje (apie 1510 metus)?", options: ["Vilnius ir Krokuva, nes abu tada priklausė tai pačiai valstybei", "Ryga ir Talinas", "Talinas ir Helsinkis, nors Helsinkis tada dar buvo kaimas", "Ryga ir Strasbūras"] },
+  song: { youtube: "https://www.youtube.com/watch?v=yXQViqx6GMY", options: ["All I Want for Christmas Is You (Super Festive Version)", "Do They Know It's Christmas? (Band Aid 1984)", "Rockin' Around the Christmas Tree", "Merry Christmas Everyone"] },
+};
+
+export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lang: "lt" | "en"; now: number; long?: boolean }): Live {
   const { skin, game, phase, lang, now } = opts;
   const at = (s: number) => new Date(now - 20_000 + s * 1000).toISOString();
   const players: PartyPlayer[] = NAMES.slice(0, 7).map((name, i) => ({
@@ -34,7 +41,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
   const rounds: Round[] = roundsData.map((r, idx) => ({ id: `r${idx}`, session_id: "preview", idx, game: r.game, title: r.title, config: r.config ?? {} }));
   const round = rounds[PREVIEW_GAMES.indexOf(game)];
   const sample = roundsData[round.idx].items[0];
-  const item: Item = { id: "i0", round_id: round.id, idx: 0, content: sample.content };
+  const item: Item = { id: "i0", round_id: round.id, idx: 0, content: opts.long && LONG[game] ? { ...sample.content, ...LONG[game] } : sample.content };
   const secret = sample.secret ?? {};
 
   // fake answers that make a good reveal

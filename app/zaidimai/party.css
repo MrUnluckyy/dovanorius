@@ -59,18 +59,25 @@
 .pg-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* TV: bar on top, the game in the middle, host controls at the bottom */
-.pg-tv { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
+.pg-tv { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; }
 .pg-tv-bar { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 2.5rem; }
-.pg-tv-main { display: flex; align-items: center; justify-content: center; padding: 1.5rem 2.5rem; min-height: 0; }
+.pg-tv-main { display: flex; align-items: center; justify-content: center; padding: 1.5rem 2.5rem; min-height: 0; overflow: hidden; }
+.pg-tv-main > .pg-window { max-height: 100%; display: flex; flex-direction: column; }
+.pg-tv-main .pg-window-body { flex: 1 1 auto; min-height: 0; }
 .pg-tv-controls { display: flex; align-items: center; gap: .75rem; padding: 0 2.5rem 1.25rem; opacity: .55; transition: opacity .2s; }
 .pg-tv-controls:hover, .pg-tv-controls:focus-within { opacity: 1; }
 .pg-window { width: 100%; max-width: 1400px; }
 .pg-window-title { display: none; }
 .pg-window-body { display: flex; flex-direction: column; align-items: center; }
 
-.pg-phone { display: flex; flex-direction: column; gap: 1rem; min-height: 100dvh; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+.pg-phone { display: flex; flex-direction: column; gap: 1rem; height: 100dvh; overflow: hidden; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+.pg-phone > .pg-window { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pg-phone .pg-window-body { flex: 1 1 auto; min-height: 0; }
 .pg-phone-bar { display: flex; align-items: center; gap: .75rem; }
-.pg-phone-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.pg-phone-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+/* ScaleToFit: centre the content; when it is too big it overflows both ways evenly, then the transform shrinks it back in */
+.pg-scale { display: grid; place-items: center; width: 100%; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.pg-scale-inner { width: 100%; display: flex; flex-direction: column; align-items: center; }
 
 .pg-icon { display: flex; flex-direction: column; align-items: center; gap: .4rem; width: 7.5rem; text-align: center; }
 .pg-icon-label { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
@@ -195,7 +202,7 @@
 [data-skin="nineties"] .pg-window-body { padding: 1.5rem 1.75rem 1.75rem; }
 
 /* TV: the bar becomes the Windows taskbar along the bottom */
-[data-skin="nineties"] .pg-tv { grid-template-rows: 1fr auto auto; }
+[data-skin="nineties"] .pg-tv { grid-template-rows: minmax(0, 1fr) auto auto; }
 [data-skin="nineties"] .pg-tv-main { order: 1; padding: 2.5rem 3rem 2rem; }
 [data-skin="nineties"] .pg-tv-controls { order: 2; opacity: .9; }
 [data-skin="nineties"] .pg-tv-bar { order: 3; gap: .6rem; padding: 4px 6px; background: var(--w95-face); box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff; font-family: var(--pg-body); font-size: 1.05rem; }
@@ -227,7 +234,7 @@
   --pg-bg: #9e1b2c; --pg-panel: #f3ead8; --pg-text: #f3ead8; --pg-muted: rgb(243 234 216 / .8);
   --pg-accent: #0f4d3a; --pg-accent2: #f3ead8; --pg-good: #1f7a4d; --pg-bad: #9e1b2c; --pg-focus: #e8b04a;
   --pg-display: var(--font-shrikhand), Georgia, serif;
-  --pg-body: var(--font-fredoka), system-ui, sans-serif;
+  --pg-body: var(--font-rounded), system-ui, sans-serif;
   --pg-num: var(--font-shrikhand), Georgia, serif;
   --pg-a0: #0f4d3a; --pg-a0-ink: #f3ead8;
   --pg-a1: #e8b04a; --pg-a1-ink: #2a1414;

@@ -33,17 +33,17 @@ export function MostLikelyPhone({ live, d, me }: GameProps) {
   }
   return (
     <div className="flex w-full flex-col gap-4">
-      <p className="text-xl font-semibold">{item.content.prompt}</p>
+      <p className="text-lg font-semibold leading-snug">{item.content.prompt}</p>
       <p className="text-pg-muted">{d.mostLikelyPick}</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {activePlayers(live.players).filter((p) => p.user_id !== me).map((p) => (
-          <button key={p.user_id} className="pg-card flex flex-col items-center gap-2 p-4 active:scale-95"
+          <button key={p.user_id} className="pg-card flex min-w-0 flex-col items-center gap-1 p-2 active:scale-95"
             onClick={async () => {
               setVoted(p.user_id);
               try { await submit(item.id, "answer", { user_id: p.user_id }); } catch (e) { setVoted(undefined); setErr(errorText(d, e)); }
             }}>
-            <Avatar kind={p.avatar_kind} value={p.avatar} size={64} />
-            <span className="font-semibold">{p.display_name}</span>
+            <Avatar kind={p.avatar_kind} value={p.avatar} size={52} />
+            <span className="w-full truncate text-sm font-semibold">{p.display_name}</span>
           </button>
         ))}
       </div>
