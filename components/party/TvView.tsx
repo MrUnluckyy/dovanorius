@@ -189,9 +189,11 @@ function Clock() {
 export function Podium({ rows, title, thanks }: { rows: LeaderRow[]; title: string; thanks: string }) {
   // 2nd, 1st, 3rd on the steps; each step wears one of the skin's answer colours
   const order = [1, 0, 2];
-  const heights = ["h-52", "h-72", "h-36"];
+  // steps sized by the screen height, so the 4th+ places below stay readable
+  // instead of the whole podium being scaled down to half size
+  const heights = ["min(13rem, 15dvh)", "min(18rem, 22dvh)", "min(9rem, 10dvh)"];
   return (
-    <div className="flex w-full max-w-6xl flex-col items-center gap-8">
+    <div className="flex w-full max-w-6xl flex-col items-center gap-5">
       <Fit as="h1" max={88} min={40} className="pg-title w-full text-center">{title}</Fit>
       <div className="flex items-end gap-6">
         {order.map((idx, i) => {
@@ -199,11 +201,11 @@ export function Podium({ rows, title, thanks }: { rows: LeaderRow[]; title: stri
           if (!r) return null;
           return (
             <div key={r.user_id} className="pg-rise flex w-64 flex-col items-center gap-3" style={{ animationDelay: `${[1200, 2400, 0][i]}ms` }}>
-              <Avatar kind={r.avatar_kind} value={r.avatar} size={idx === 0 ? 150 : 110} />
+              <Avatar kind={r.avatar_kind} value={r.avatar} size={idx === 0 ? 120 : 90} />
               <Fit max={30} min={16} className="w-full text-center font-bold">{r.display_name}</Fit>
               <CountUp value={r.points} className="text-3xl" />
-              <div className={`pg-answer pg-answer-${idx} w-full items-start justify-center pt-4 ${heights[i]}`}>
-                <span className="pg-num text-7xl">{idx + 1}</span>
+              <div className={`pg-answer pg-answer-${idx} w-full items-start justify-center pt-3`} style={{ height: heights[i] }}>
+                <span className="pg-num text-6xl">{idx + 1}</span>
               </div>
             </div>
           );

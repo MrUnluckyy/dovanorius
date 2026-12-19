@@ -92,28 +92,32 @@ export function RaceTv({ live }: GameProps) {
   const reveal = ev.phase === "reveal" ? ev.state.reveal : undefined;
   const lanes = activePlayers(live.players);
   const skin = skinOf(ev.theme);
+  // one lane per player: past 6 they get thinner (by screen height) instead of
+  // the whole race being scaled down to half size
+  const dense = lanes.length > 6;
+  const laneH = dense ? `clamp(2.5rem, calc((100dvh - 21rem) / ${lanes.length}), 4rem)` : undefined;
   return (
-    <div className="flex w-full max-w-7xl flex-col gap-2">
-      {item.content.label && <Fit as="h2" max={56} min={26} maxHeight={140} className="mb-4 w-full text-center font-bold">{item.content.label}</Fit>}
+    <div className={`flex w-full max-w-7xl flex-col ${dense ? "gap-1" : "gap-2"}`}>
+      {item.content.label && <Fit as="h2" max={56} min={26} maxHeight={dense ? 90 : 140} className={`${dense ? "mb-2" : "mb-4"} w-full text-center font-bold`}>{item.content.label}</Fit>}
       {lanes.map((p) => {
         const n = reveal?.counts?.[p.user_id] ?? progress[p.user_id] ?? 0;
         const pct = Math.min(1, n / target);
         const place = reveal?.order?.indexOf(p.user_id) ?? -1;
         return (
-          <div key={p.user_id} className="pg-lane relative flex h-16 items-center">
+          <div key={p.user_id} className={`pg-lane relative flex items-center ${dense ? "" : "h-16"}`} style={{ height: laneH }}>
             <span className="absolute left-4 z-10 text-lg font-bold">{p.display_name}</span>
-            <span className="absolute right-3 text-4xl">{skin.finish}</span>
+            <span className={`absolute right-3 ${dense ? "text-3xl" : "text-4xl"}`}>{skin.finish}</span>
             <div className="pg-lane-fill absolute inset-y-0 left-0 transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
             <div className="absolute flex items-center gap-1 transition-[left] duration-300 ease-out" style={{ left: `calc(${pct * 88}% + 4px)` }}>
-              <span className="text-5xl" style={{ transform: "scaleX(-1)" }}>{skin.racer}</span>
-              <Avatar kind={p.avatar_kind} value={p.avatar} size={40} />
-              {place >= 0 && place < 3 && <span className="text-4xl">{["🥇", "🥈", "🥉"][place]}</span>}
+              <span className={dense ? "text-4xl" : "text-5xl"} style={{ transform: "scaleX(-1)" }}>{skin.racer}</span>
+              <Avatar kind={p.avatar_kind} value={p.avatar} size={dense ? 32 : 40} />
+              {place >= 0 && place < 3 && <span className={dense ? "text-3xl" : "text-4xl"}>{["🥇", "🥈", "🥉"][place]}</span>}
             </div>
           </div>
         );
       })}
       {reveal && reveal.order && reveal.order.length > 0 && (
-        <Fit max={56} min={24} className="pg-title pg-pop mt-6 w-full text-center">{byId.get(reveal.order[0])?.display_name}</Fit>
+        <Fit max={56} min={24} className={`pg-title pg-pop ${dense ? "mt-3" : "mt-6"} w-full text-center`}>{byId.get(reveal.order[0])?.display_name}</Fit>
       )}
     </div>
   );

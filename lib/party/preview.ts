@@ -13,7 +13,9 @@ import type { GameKind, Item, ItemContent, LeaderRow, PartyPlayer, Phase, Round,
 export const PREVIEW_GAMES: GameKind[] = ["quiz", "song", "most_likely", "bluff", "draw", "race", "estimate", "photo", "emoji"];
 export const PREVIEW_PHASES: Phase[] = ["lobby", "intro", "answer", "vote", "reveal", "scores", "podium"];
 
-const NAMES = ["Ona", "Jonas", "Rūta", "Mantas", "Eglė", "Tomas", "Gabija", "Lukas"];
+// the last few are long on purpose: ?players=12 is the crowded worst case
+const NAMES = ["Ona", "Jonas", "Rūta", "Mantas", "Eglė", "Tomas", "Gabija", "Lukas", "Aleksandra", "Konstantinas", "Šarūnė", "Žygimantas"];
+const cyc = <V,>(xs: V[], i: number): V => xs[i % xs.length];
 
 function photo(color: string, label: string) {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='400' height='400' fill='${color}'/><text x='200' y='225' font-size='120' text-anchor='middle'>${label}</text></svg>`;
@@ -27,10 +29,10 @@ const LONG: Partial<Record<GameKind, ItemContent>> = {
   song: { youtube: "https://www.youtube.com/watch?v=yXQViqx6GMY", options: ["All I Want for Christmas Is You (Super Festive Version)", "Do They Know It's Christmas? (Band Aid 1984)", "Rockin' Around the Christmas Tree", "Merry Christmas Everyone"] },
 };
 
-export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lang: "lt" | "en"; now: number; long?: boolean }): Live {
+export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lang: "lt" | "en"; now: number; long?: boolean; players?: number }): Live {
   const { skin, game, phase, lang, now } = opts;
   const at = (s: number) => new Date(now - 20_000 + s * 1000).toISOString();
-  const players: PartyPlayer[] = NAMES.slice(0, 7).map((name, i) => ({
+  const players: PartyPlayer[] = NAMES.slice(0, Math.min(Math.max(opts.players ?? 7, 2), NAMES.length)).map((name, i) => ({
     session_id: "preview", user_id: `u${i + 1}`, display_name: name, avatar_kind: "character",
     avatar: CHARACTERS[(i * 5 + (skin === "nineties" ? 1 : skin === "sweater" ? 2 : 0)) % CHARACTERS.length].id, kicked: false, joined_at: at(i),
   }));
@@ -52,7 +54,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
   const state: SessionRow["state"] = {};
   switch (game) {
     case "song":
-    case "quiz": answers = ids.slice(0, 6).map((u, i) => sub(u, { choice: [secret.correct ?? 0, 1, secret.correct ?? 0, 2, secret.correct ?? 0, 3][i] }, 3 + i * 2)); break;
+    case "quiz": answers = ids.slice(0, -1).map((u, i) => sub(u, { choice: cyc([secret.correct ?? 0, 1, secret.correct ?? 0, 2, secret.correct ?? 0, 3], i) }, 3 + i * 2)); break;
     case "most_likely": answers = ids.map((u, i) => sub(u, { user_id: i === 2 ? ids[4] : i % 3 === 1 ? ids[4] : ids[2] }, 2 + i)); break;
     case "bluff": {
       const fakes = [lang === "lt" ? "kojines" : "socks", lang === "lt" ? "slides" : "skis", lang === "lt" ? "pyragus" : "cakes"];
@@ -66,13 +68,13 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     }
     case "draw": state.drawer_id = ids[2]; answers = [sub(ids[1], { text: "x" }, 6, { is_correct: true }), sub(ids[4], { text: "x" }, 9, { is_correct: true }), sub(ids[0], { text: "x" }, 13, { is_correct: true })]; break;
     case "emoji": answers = [sub(ids[3], { text: "x" }, 4, { is_correct: true }), sub(ids[0], { text: "x" }, 7, { is_correct: true }), sub(ids[5], { text: "x" }, 11, { is_correct: true })]; break;
-    case "race": answers = ids.map((u, i) => sub(u, { taps: [80, 80, 64, 80, 51, 72, 39][i] }, 8 + [3, 1, 0, 2, 0, 0, 0][i])); break;
-    case "estimate": answers = ids.map((u, i) => sub(u, { value: Math.round(Number(secret.answer ?? 100) * [0.7, 1.05, 1.6, 0.95, 2.2, 1.3, 0.4][i]) }, 4 + i)); break;
+    case "race": answers = ids.map((u, i) => sub(u, { taps: cyc([80, 80, 64, 80, 51, 72, 39], i) }, 8 + cyc([3, 1, 0, 2, 0, 0, 0], i) + i * 0.1)); break;
+    case "estimate": answers = ids.map((u, i) => sub(u, { value: Math.round(Number(secret.answer ?? 100) * cyc([0.7, 1.05, 1.6, 0.95, 2.2, 1.3, 0.4, 0.85, 1.15, 3], i)) }, 4 + i)); break;
     case "photo": {
       const colors = ["#ff3ea5", "#00d7ff", "#fff200", "#7b2cff", "#0f4d3a", "#e8b04a"];
-      answers = ids.slice(0, 6).map((u, i) => sub(u, { path: photo(colors[i], SKINS[skin].avatars[i]) }, 10 + i));
+      answers = ids.map((u, i) => sub(u, { path: photo(cyc(colors, i), cyc(SKINS[skin].avatars, i)) }, 10 + i));
       state.photos = answers.map((s) => ({ user_id: s.user_id, url: String(s.payload.path) }));
-      votes = ids.map((u, i) => sub(u, { user_id: ids[(i + [1, 2, 1, 3, 1, 2, 1][i]) % ids.length] }, 40 + i, { phase: "vote" }));
+      votes = ids.map((u, i) => sub(u, { user_id: ids[(i + cyc([1, 2, 1, 3, 1, 2, 1], i)) % ids.length] }, 40 + i, { phase: "vote" }));
       break;
     }
   }
@@ -92,8 +94,8 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     paused_remaining_ms: null, state, version: 1, created_at: at(0), updated_at: at(0), finished_at: null,
   };
 
-  const totals = [4120, 3680, 3680, 2950, 2210, 1840, 900];
-  const leaderboard: LeaderRow[] = players.map((p, i) => ({ user_id: p.user_id, display_name: p.display_name, avatar_kind: p.avatar_kind, avatar: p.avatar, points: totals[i], rank: [1, 2, 2, 4, 5, 6, 7][i] }));
+  const totals = [4120, 3680, 3680, 2950, 2210, 1840, 1500, 1210, 880, 640, 300, 120];
+  const leaderboard: LeaderRow[] = players.map((p, i) => ({ user_id: p.user_id, display_name: p.display_name, avatar_kind: p.avatar_kind, avatar: p.avatar, points: totals[i], rank: i === 2 ? 2 : i + 1 }));
   const current = phase === "vote" ? votes : answers;
 
   return {
