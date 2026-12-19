@@ -34,7 +34,7 @@ function Remote({ eventId, tvHref }: { eventId: string; tvHref: string }) {
             {ev.item_idx >= 0 && ` · ${ev.item_idx + 1}/${live.itemsInRound}`}
           </div>
           {(ev.phase === "answer" || ev.phase === "vote") && (
-            <div className="mt-3"><Countdown deadline={ev.phase_deadline} total={total} /></div>
+            <div className="mt-3"><Countdown deadline={ev.phase_deadline} total={total} started={ev.phase_started_at} /></div>
           )}
           {(ev.phase === "answer" || ev.phase === "vote") && (
             <div className="mt-2 text-sm">{live.answered.size} / {live.players.filter((p) => !p.kicked).length} {d.answered}</div>

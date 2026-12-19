@@ -91,7 +91,6 @@ export function TvView({ live, d, url, controls, tray, onKick }: {
     windowTitle = exe(round.game);
     body = (
       <div className="flex w-full flex-col items-center gap-6">
-        {timed && <div className="w-full max-w-3xl"><Countdown deadline={ev.phase_deadline} total={total} big /></div>}
         <Game live={live} d={d} />
       </div>
     );
@@ -140,6 +139,13 @@ export function TvView({ live, d, url, controls, tray, onKick }: {
         </header>
         <main className="pg-tv-main">
           <Window title={windowTitle} urgent={timed && (msLeft(ev.phase_deadline) ?? Infinity) < 5000} className={nineties ? "max-w-[1500px]" : ""}>
+            {/* the timer sits outside ScaleToFit at a fixed width, so it never grows or
+                shrinks with whatever question or option list is under it */}
+            {timed && body && (ev.phase === "answer" || ev.phase === "vote") && (
+              <div className="mb-4 shrink-0" style={{ width: "min(48rem, 80vw)" }}>
+                <Countdown deadline={ev.phase_deadline} total={total} started={ev.phase_started_at} big />
+              </div>
+            )}
             <ScaleToFit>{body}</ScaleToFit>
           </Window>
         </main>

@@ -79,7 +79,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
           <span className="ml-auto font-bold"><CountUp value={myRow?.points ?? 0} className="text-2xl" /> {d.points}</span>
         </header>
         <Window title={title}>
-          {showTimer && <div className="mb-4 w-full"><Countdown deadline={ev.phase_deadline} total={total} /></div>}
+          {showTimer && <div className="mb-4 w-full"><Countdown deadline={ev.phase_deadline} total={total} started={ev.phase_started_at} /></div>}
           <div className="pg-phone-body w-full"><ScaleToFit>{body}</ScaleToFit></div>
         </Window>
         {showReactions && <ReactionBar live={live} me={userId} />}

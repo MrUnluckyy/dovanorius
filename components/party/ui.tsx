@@ -105,19 +105,24 @@ export function useTick(ms = 250) {
   }, [ms]);
 }
 
-export function Countdown({ deadline, total, big = false }: { deadline: string | null; total?: number; big?: boolean }) {
+/**
+ * The bar measures this phase's real length (started → deadline), so it starts full
+ * and empties evenly; "+15 s" refills it a bit. `total` is only the fallback.
+ */
+export function Countdown({ deadline, total, started, big = false }: { deadline: string | null; total?: number; started?: string | null; big?: boolean }) {
   useTick(200);
   const left = msLeft(deadline);
   if (left === null) return null;
   const secs = Math.ceil(left / 1000);
-  const frac = total ? Math.min(1, left / (total * 1000)) : 1;
+  const span = started && deadline ? Date.parse(deadline) - Date.parse(started) : total ? total * 1000 : 0;
+  const frac = span > 0 ? Math.max(0, Math.min(1, left / span)) : 1;
   const urgent = secs <= 5;
   return (
     <div className="flex w-full items-center gap-3" role="timer">
       <div className={`pg-progress flex-1 ${big ? "min-w-72" : ""}`} data-urgent={urgent || undefined}>
         <div className="pg-progress-fill" style={{ width: `${frac * 100}%` }} />
       </div>
-      <span className={`pg-num font-bold ${big ? "text-5xl" : "text-2xl"} ${urgent ? "text-pg-bad" : ""}`}>
+      <span className={`pg-num shrink-0 text-right font-bold tabular-nums ${big ? "w-[2.2ch] text-5xl" : "w-[2.2ch] text-2xl"} ${urgent ? "pg-urgent" : ""}`}>
         {/* a new key each second re-runs the thump, only in the last five */}
         <span key={urgent ? secs : "calm"} className={urgent && secs > 0 ? "pg-thump" : undefined}>{secs}</span>
       </span>

@@ -44,6 +44,16 @@
 
 .pg-progress { position: relative; overflow: hidden; height: 14px; }
 .pg-progress-fill { position: absolute; inset: 0 auto 0 0; transition: width .2s linear; }
+/* last seconds of a timer: each skin picks a colour that reads on its background (red on the red sweater didn't) */
+.pg-urgent { color: var(--pg-urgent, var(--pg-bad)); }
+
+/* Melas po eglute reveal: the truth must jump out, on every skin */
+.pg-bluff-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .75rem; border-radius: 999px; background: var(--pg-good); color: #fff; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.pg-bluff-truth {
+  background-image: linear-gradient(color-mix(in srgb, var(--pg-good) 22%, transparent), color-mix(in srgb, var(--pg-good) 22%, transparent));
+  box-shadow: 0 0 0 5px var(--pg-good), 0 0 28px 6px color-mix(in srgb, var(--pg-good) 55%, transparent) !important;
+}
+.pg-stage[data-skin] .pg-card.pg-bluff-truth .pg-title { color: var(--pg-good); text-shadow: none; } /* beats the skins' .pg-card .pg-title colours */
 
 .pg-answer {
   position: relative; display: flex; align-items: center; gap: 1rem; text-align: left;
@@ -243,6 +253,7 @@
   /* on the knit: cream text; inside patches (cards, inputs) it flips to dark yarn */
   --pg-bg: #9e1b2c; --pg-panel: #f3ead8; --pg-text: #f3ead8; --pg-muted: rgb(243 234 216 / .8);
   --pg-accent: #0f4d3a; --pg-accent2: #f3ead8; --pg-good: #1f7a4d; --pg-bad: #9e1b2c; --pg-focus: #e8b04a;
+  --pg-urgent: #ffd166;
   --pg-display: var(--font-shrikhand), Georgia, serif;
   --pg-body: var(--font-rounded), system-ui, sans-serif;
   --pg-num: var(--font-shrikhand), Georgia, serif;
