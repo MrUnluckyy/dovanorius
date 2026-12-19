@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLiveEvent } from "@/lib/party/live";
 import { usePartyT } from "@/lib/party/i18n";
-import { advance, pause, resume } from "@/lib/party/engine/host";
+import { advance, kick, pause, resume } from "@/lib/party/engine/host";
 import { Centered, Loading, ThemeRoot } from "@/components/party/ui";
 import { createClient } from "@/utils/supabase/client";
 import { HostControls, useAutoAdvance } from "@/components/party/HostControls";
@@ -53,6 +53,7 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
   if (!ev) return <ThemeRoot><Loading /></ThemeRoot>;
   return (
     <TvView live={live} d={d} url={joinUrl} tray={<SoundToggle d={d} />}
+      onKick={showControls ? (userId, kicked) => kick(ev.id, userId, kicked) : undefined}
       controls={showControls && (
         <>
           <HostControls live={live} d={d} />

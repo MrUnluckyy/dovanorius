@@ -7,7 +7,7 @@ import { SKINS, SKIN_LIST, skinOf, type SkinId } from "@/lib/party/theme";
 import { useLocale } from "next-intl";
 import { usePartyT, type T } from "@/lib/party/i18n";
 import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE } from "@/lib/party/engine/scoring";
-import { addRound, deleteRound, loadProgram, resetSession, saveRound, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
+import { addRound, deleteRound, loadProgram, resetSession, saveRound, setRoundDisabled, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
 import { openLobby } from "@/lib/party/engine/host";
 import type { AvatarMode, SessionRow, GameKind, Theme } from "@/lib/party/types";
 import { ThemeRoot, Window } from "@/components/party/ui";
@@ -198,18 +198,26 @@ function RoundEditor({ ev, d, p, onUp, onDown, onDelete, onSaved }: {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const isCurrent = ev.round_idx === p.round.idx && (ev.status === "live" || ev.status === "paused");
+  const disabled = !!p.round.config.disabled;
 
   const set = (i: number, it: EditableItem) => { setItems((xs) => xs.map((x, j) => (j === i ? it : x))); setDirty(true); };
 
   return (
-    <section className="pg-card p-4">
+    <section className={`pg-card p-4 ${disabled ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-center gap-3">
         <button className="text-left text-xl font-semibold" onClick={() => setOpen(!open)}>
           {open ? "▾" : "▸"} {p.round.idx + 1}. {GAMES[game].icon} {title || d.games[game].name}
           <span className="ml-2 text-sm text-pg-muted">{d.games[game].name} · {items.length} {d.editor.items}</span>
         </button>
         {isCurrent && <span className="rounded-full bg-pg-good/40 px-2 text-sm">{d.editor.nowPlaying}</span>}
+        {disabled && <span className="rounded-full bg-black/20 px-2 text-sm">{d.editor.roundOff}</span>}
         <div className="ml-auto flex gap-1">
+          <button className="pg-btn pg-btn-ghost px-3 py-1" title={disabled ? d.editor.roundOnHint : d.editor.roundOffHint} disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try { await setRoundDisabled(p.round, !disabled); await onSaved(); }
+              catch (e) { alert((e as Error).message); } finally { setSaving(false); }
+            }}>{disabled ? d.editor.turnOn : d.editor.turnOff}</button>
           <button className="pg-btn pg-btn-ghost px-3 py-1" disabled={!onUp} onClick={onUp}>↑</button>
           <button className="pg-btn pg-btn-ghost px-3 py-1" disabled={!onDown} onClick={onDown}>↓</button>
           <button className="pg-btn pg-btn-ghost px-3 py-1" onClick={onDelete}>🗑</button>
@@ -240,7 +248,7 @@ function RoundEditor({ ev, d, p, onUp, onDown, onDelete, onSaved }: {
             <button className="pg-btn py-2" disabled={!dirty || saving} onClick={async () => {
               setSaving(true);
               try {
-                await saveRound(p.round, { title, config: { seconds, ...(HAS_VOTE_PHASE[game] ? { vote_seconds: vote } : {}), ...(game === "race" ? { taps } : {}) } }, items);
+                await saveRound(p.round, { title, config: { seconds, ...(HAS_VOTE_PHASE[game] ? { vote_seconds: vote } : {}), ...(game === "race" ? { taps } : {}), ...(disabled ? { disabled } : {}) } }, items);
                 setDirty(false);
                 await onSaved();
               } catch (e) { alert((e as Error).message); } finally { setSaving(false); }

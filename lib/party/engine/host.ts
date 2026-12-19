@@ -2,7 +2,7 @@
 
 import { sb } from "@/lib/party/supabase";
 import { serverIso, serverNow } from "@/lib/party/clock";
-import type { SessionRow, EventState, Item, ItemSecret, Round, Submission } from "@/lib/party/types";
+import { playable, type SessionRow, type EventState, type Item, type ItemSecret, type Round, type Submission } from "@/lib/party/types";
 import {
   DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE, buildBluffOptions, pickDrawer, score,
 } from "./scoring";
@@ -24,7 +24,8 @@ async function fresh(eventId: string): Promise<SessionRow> {
 async function rounds(eventId: string): Promise<Round[]> {
   const { data, error } = await sb().from("party_rounds").select("*").eq("session_id", eventId).order("idx");
   if (error) throw error;
-  return data as Round[];
+  // disabled rounds don't exist as far as playing goes: start, next round and podium skip them
+  return playable(data as Round[]);
 }
 
 async function items(roundId: string): Promise<Item[]> {
