@@ -1430,6 +1430,8 @@
     "resume": "Resume",
     "plus15": "+15 s",
     "restart": "Replay item",
+    "playAgain": "Play again",
+    "playAgainConfirm": "Tap again to confirm: scores will be cleared",
     "kick": "Kick",
     "unkick": "Let back in",
     "online": "online",

@@ -221,6 +221,26 @@ export async function restartItem(eventId: string) {
   return cas(ev, await startItem(ev, round, item.idx));
 }
 
+/**
+ * Play the whole night again: wipe every answer and score (bonuses too) and go back
+ * to the lobby. Players stay joined, so phones drop straight back into the waiting room.
+ */
+export async function playAgain(eventId: string) {
+  const ev = await fresh(eventId);
+  if (ev.status !== "finished") return false;
+  const client = sb();
+  const [subs, scores] = await Promise.all([
+    client.from("party_submissions").delete().eq("session_id", eventId),
+    client.from("party_scores").delete().eq("session_id", eventId),
+  ]);
+  if (subs.error) throw subs.error;
+  if (scores.error) throw scores.error;
+  return cas(ev, {
+    status: "lobby", phase: "lobby", round_idx: -1, item_idx: -1, state: {},
+    phase_started_at: null, phase_deadline: null, paused_remaining_ms: null, finished_at: null,
+  });
+}
+
 /** Jump to the intro of any round (scores so far are kept). */
 export async function jumpToRound(eventId: string, roundIdx: number) {
   const ev = await fresh(eventId);
