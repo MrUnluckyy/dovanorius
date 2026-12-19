@@ -41,13 +41,17 @@ export function BluffPhone({ live, d, me }: GameProps) {
   if (ev.phase === "vote") {
     const vote = voted ?? myVote;
     if (vote) return <Waiting text={d.waitingOthers} />;
+    const opts = ev.state.options ?? [];
+    // a big group means up to one option per player: two columns keep them all on screen
+    const many = opts.length > 6;
     return (
       <div className="flex w-full flex-col gap-3">
         <p className="text-lg font-semibold">{d.pickTruth}</p>
-        {(ev.state.options ?? []).map((o) => {
+        <div className={many ? "grid grid-cols-2 gap-2" : "flex flex-col gap-3"}>
+        {opts.map((o) => {
           const own = fake !== undefined && normText(o.text) === normText(fake);
           return (
-            <button key={o.id} disabled={own} className="pg-card px-4 py-4 text-left text-lg font-semibold active:scale-95 disabled:opacity-40"
+            <button key={o.id} disabled={own} className={`pg-card text-left font-semibold leading-snug active:scale-95 disabled:opacity-40 ${many ? "min-h-14 px-3 py-2 text-base" : "px-4 py-4 text-lg"}`}
               onClick={async () => {
                 setVoted(o.id);
                 try { await submit(item.id, "vote", { option_id: o.id }); } catch (e) { setVoted(undefined); setMsg(errorText(d, e)); }
@@ -56,6 +60,7 @@ export function BluffPhone({ live, d, me }: GameProps) {
             </button>
           );
         })}
+        </div>
         {msg && <p className="text-pg-bad">{msg}</p>}
       </div>
     );
@@ -74,25 +79,27 @@ export function BluffTv({ live, d }: GameProps) {
   const ordered = reveal
     ? [...options].sort((a, b) => (a.id === reveal.truth_id ? 1 : b.id === reveal.truth_id ? -1 : (reveal.fooled?.[a.id]?.length ?? 0) - (reveal.fooled?.[b.id]?.length ?? 0)))
     : options;
+  // up to one option per player: past 6, three columns and tighter cards
+  const many = options.length > 6;
   return (
-    <div className="flex w-full max-w-6xl flex-col items-center gap-8">
-      <Fit as="h2" max={64} min={28} maxHeight={230} className="w-full text-center font-bold leading-tight">{item.content.question}</Fit>
+    <div className={`flex w-full max-w-6xl flex-col items-center ${many && ev.phase !== "answer" ? "gap-5" : "gap-8"}`}>
+      <Fit as="h2" max={64} min={28} maxHeight={many && ev.phase !== "answer" ? 150 : 230} className="w-full text-center font-bold leading-tight">{item.content.question}</Fit>
       {ev.phase === "answer" && <AnsweredBar live={live} d={d} />}
       {ev.phase !== "answer" && (
-        <div className="grid w-full grid-cols-2 gap-4">
+        <div className={`grid w-full ${many ? "grid-cols-3 gap-3" : "grid-cols-2 gap-4"}`}>
           {ordered.map((o, i) => {
             const truth = reveal?.truth_id === o.id;
             const voters = reveal?.fooled?.[o.id] ?? [];
             const authors = reveal?.authors?.[o.id] ?? [];
             return (
-              <div key={o.id} className={`pg-card pg-rise flex flex-col gap-3 p-5 ${truth ? "ring-4 ring-pg-good" : ""}`} style={{ animationDelay: reveal ? `${i * 900}ms` : `${i * 80}ms` }}>
-                <Fit max={36} min={18} maxHeight={110} className="font-semibold">{o.text}</Fit>
+              <div key={o.id} className={`pg-card pg-rise flex flex-col ${many ? "gap-2 px-4 py-3" : "gap-3 p-5"} ${truth ? "ring-4 ring-pg-good" : ""}`} style={{ animationDelay: reveal ? `${i * 900}ms` : `${i * 80}ms` }}>
+                <Fit max={many ? 32 : 36} min={18} maxHeight={many ? 80 : 110} className="font-semibold">{o.text}</Fit>
                 {reveal && (
-                  <div className="flex flex-wrap items-center gap-3 text-lg">
+                  <div className={`flex flex-wrap items-center ${many ? "gap-2 text-base" : "gap-3 text-lg"}`}>
                     {truth ? <span className="font-bold text-pg-good">✓ {d.truth}</span> : (
-                      <span className="flex items-center gap-2 text-pg-muted">{authors.map((a) => <Chip key={a} p={byId.get(a)} size={32} />)} {voters.length > 0 && `${d.fooled}:`}</span>
+                      <span className="flex items-center gap-2 text-pg-muted">{authors.map((a) => <Chip key={a} p={byId.get(a)} size={many ? 28 : 32} />)} {voters.length > 0 && `${d.fooled}:`}</span>
                     )}
-                    {voters.map((v) => <Chip key={v} p={byId.get(v)} size={32} label={false} />)}
+                    {voters.map((v) => <Chip key={v} p={byId.get(v)} size={many ? 28 : 32} label={false} />)}
                   </div>
                 )}
               </div>

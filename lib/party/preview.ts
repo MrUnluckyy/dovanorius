@@ -57,13 +57,16 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     case "quiz": answers = ids.slice(0, -1).map((u, i) => sub(u, { choice: cyc([secret.correct ?? 0, 1, secret.correct ?? 0, 2, secret.correct ?? 0, 3], i) }, 3 + i * 2)); break;
     case "most_likely": answers = ids.map((u, i) => sub(u, { user_id: i === 2 ? ids[4] : i % 3 === 1 ? ids[4] : ids[2] }, 2 + i)); break;
     case "bluff": {
-      const fakes = [lang === "lt" ? "kojines" : "socks", lang === "lt" ? "slides" : "skis", lang === "lt" ? "pyragus" : "cakes"];
-      answers = ids.slice(0, 3).map((u, i) => sub(u, { text: fakes[i] }, 4 + i));
+      // typed the way people type (capitals, a full stop): options must still all look alike
+      const fakes = lang === "lt"
+        ? ["Kojines", "SLIDES", "pyragus.", "Batus", "raktus", "Eglutes", "pirštines", "Kepures!", "rogutes", "Žvakes", "Lempas"]
+        : ["Socks", "SKIS", "cakes.", "Shoes", "keys", "Trees", "gloves", "Hats!", "sleds", "Candles", "Lamps"];
+      answers = ids.slice(0, Math.max(3, ids.length - 1)).map((u, i) => sub(u, { text: cyc(fakes, i) }, 4 + i));
       let seed = 7;
       const built = buildBluffOptions(answers, String(secret.answer ?? ""), () => ((seed = (seed * 9301 + 49297) % 233280) / 233280));
       state.options = built.options;
       Object.assign(secret, { options: built.secretOptions, truth_id: built.truthId });
-      votes = ids.slice(1).map((u, i) => sub(u, { option_id: i % 2 ? built.truthId : built.options.find((o) => o.id !== built.truthId)!.id }, 30 + i, { phase: "vote" }));
+      votes = ids.slice(1).map((u, i) => sub(u, { option_id: i % 2 ? built.truthId : built.options.filter((o) => o.id !== built.truthId)[i % (built.options.length - 1)].id }, 30 + i, { phase: "vote" }));
       break;
     }
     case "draw": state.drawer_id = ids[2]; answers = [sub(ids[1], { text: "x" }, 6, { is_correct: true }), sub(ids[4], { text: "x" }, 9, { is_correct: true }), sub(ids[0], { text: "x" }, 13, { is_correct: true })]; break;
