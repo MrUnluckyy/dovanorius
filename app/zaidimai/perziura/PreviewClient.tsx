@@ -12,7 +12,7 @@ import { PhoneView } from "@/components/party/PhoneView";
 import { ThemeRoot } from "@/components/party/ui";
 import { JoinForm } from "../_components/PlayClient";
 
-export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; players?: number }) {
+export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; host?: boolean; players?: number }) {
   const d = usePartyT();
   const lang = useLocale() === "en" ? "en" : "lt";
   const router = useRouter();
@@ -23,7 +23,11 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
   // browser-only: the fake timer is relative to "now", which differs between server and client
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); }, []);
-  const live = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long, players: props.players }) : null), [skin, game, phase, lang, now, props.long, props.players]);
+  const base = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long, players: props.players }) : null), [skin, game, phase, lang, now, props.long, props.players]);
+  // ?host=1: the TV as its owner sees it (kick buttons), kicking only in this tab
+  const [kicked, setKicked] = useState<Set<string>>(new Set());
+  const live = useMemo(() => (base ? { ...base, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked]);
+  const onKick = props.host ? async (id: string, k: boolean) => setKicked((cur) => { const n = new Set(cur); if (k) n.add(id); else n.delete(id); return n; }) : undefined;
 
   const set = (k: string, v: string) => {
     const q = new URLSearchParams({ skin, game, phase, view, [k]: v });
@@ -39,7 +43,7 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
     </ThemeRoot>
   );
   const screen = view === "tv"
-    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" />
+    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} />
     : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" />}</div>;
   if (props.bare) return screen;
 

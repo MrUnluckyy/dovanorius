@@ -59,7 +59,11 @@ export type Round = {
   title: string;
   config: RoundConfig;
 };
-export type RoundConfig = { seconds?: number; vote_seconds?: number; taps?: number };
+/** disabled: kept in the editor but skipped when the night is played (and not counted on screen). */
+export type RoundConfig = { seconds?: number; vote_seconds?: number; taps?: number; disabled?: boolean };
+
+/** Rounds that are actually played, in order. */
+export const playable = <R extends { config: RoundConfig }>(rounds: R[]): R[] => rounds.filter((r) => !r.config?.disabled);
 
 export type Item = { id: string; round_id: string; idx: number; content: ItemContent };
 export type ItemContent = {

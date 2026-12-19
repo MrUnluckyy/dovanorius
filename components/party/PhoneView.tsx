@@ -43,7 +43,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
     title = exe(round.game);
     body = (
       <div className="flex flex-col items-center gap-4">
-        <div className="font-bold opacity-80">{d.round} <span className="pg-num text-2xl">{round.idx + 1}</span></div>
+        <div className="font-bold opacity-80">{d.round} <span className="pg-num text-2xl">{live.rounds.indexOf(round) + 1}</span></div>
         <Fit as="h2" max={42} min={20} maxHeight={150} className="pg-title w-full text-center">{round.title || d.games[round.game].name}</Fit>
         <p className="text-lg leading-snug">{d.games[round.game].rules}</p>
         <p className="pg-card px-4 py-2 text-base font-semibold">{d.lookAtTv}</p>
