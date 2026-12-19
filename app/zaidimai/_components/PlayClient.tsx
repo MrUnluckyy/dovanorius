@@ -186,7 +186,7 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
   };
 
   return (
-    <div className="pg-phone"><Window title={skinOf(peek.theme).windowTitle?.("join")}>
+    <div className="pg-phone pg-phone-form"><Window title={skinOf(peek.theme).windowTitle?.("join")}>
     <form className="flex w-full flex-col gap-5" onSubmit={async (e) => {
       e.preventDefault();
       if (!avatarValue) { setErr(d.errors.bad_avatar); return; }
@@ -207,6 +207,11 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
         <div className="text-sm uppercase tracking-[0.3em] text-pg-muted">{peek.year}</div>
         <Fit as="h1" max={48} min={24} maxHeight={130} className="pg-title w-full text-center">{peek.theme.title || peek.title}</Fit>
         <p className="mt-2 text-pg-muted">{d.joinTitle}</p>
+      </div>
+      {/* name first: on a phone it and the pinned button are both on the first screen */}
+      <div>
+        <label className="pg-label" htmlFor="name">{d.name}</label>
+        <input id="name" className="pg-input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
       </div>
       <div className="flex flex-col items-center gap-3">
         <span key={avatarValue ?? "none"} className="pg-pop">
@@ -240,15 +245,12 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
           </>
         )}
       </div>
-      <div>
-        <label className="pg-label" htmlFor="name">{d.name}</label>
-        <input id="name" className="pg-input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
-      </div>
       {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !userId && (
         <Turnstile ref={captcha} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} options={{ size: "invisible" }} />
       )}
       {err && <p className="text-center text-pg-bad">{err}</p>}
-      <button className="pg-btn text-xl" disabled={busy || !name.trim()}>{d.letsGo}</button>
+      {/* the form may be taller than the phone (character grid): the button stays pinned in view */}
+      <button className="pg-btn pg-sticky-cta text-xl" disabled={busy || !name.trim()}>{d.letsGo}</button>
     </form>
     </Window></div>
   );
