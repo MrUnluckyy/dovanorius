@@ -12,7 +12,7 @@ function expect<T>(actual: T) {
     },
   };
 }
-import { buildBluffOptions, normText, score, type ScoreInput } from "./scoring";
+import { bluffDisplay, buildBluffOptions, normText, score, type ScoreInput } from "./scoring";
 import type { Submission } from "../types";
 
 let id = 0;
@@ -106,6 +106,12 @@ describe("buildBluffOptions", () => {
     expect(r.options.every((o) => !("authors" in o))).toBe(true);
     expect(r.secretOptions.find((o) => o.id === r.truthId)?.authors).toEqual([]);
     expect(r.secretOptions.map((o) => o.authors.length).sort()).toEqual([0, 1, 2]);
+  });
+  it("shows every option in lower case so the truth doesn't stand out", () => {
+    const answers = [sub("a", { text: "  Kojines. " }, 1), sub("b", { text: "ŠLUOTAS!" }, 2)];
+    const r = buildBluffOptions(answers, "KFC");
+    expect(r.options.map((o) => o.text).sort()).toEqual(["kfc", "kojines", "šluotas"]);
+    expect(bluffDisplay("Kentucky   Fried Chicken")).toBe("kentucky fried chicken");
   });
 });
 

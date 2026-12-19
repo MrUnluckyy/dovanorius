@@ -179,6 +179,15 @@ export function score(input: ScoreInput): ScoreResult {
 }
 
 /** Bluff: merge identical fakes, add the truth, shuffle. Public options + private authorship. */
+/**
+ * How a bluff option is shown: lower case, single spaces, no trailing full stop or
+ * "!". Otherwise the truth gives itself away ("KFC" among "kojines", "slides") and
+ * so do fakes typed with a capital or a dot.
+ */
+export function bluffDisplay(text: string): string {
+  return text.trim().replace(/\s+/g, " ").replace(/[.!]+$/u, "").toLocaleLowerCase("lt");
+}
+
 export function buildBluffOptions(
   answers: Submission[],
   truth: string,
@@ -187,7 +196,7 @@ export function buildBluffOptions(
 ) {
   const groups = new Map<string, { text: string; authors: string[] }>();
   for (const s of [...answers].sort(byTime)) {
-    const text = String(s.payload.text ?? "").trim();
+    const text = bluffDisplay(String(s.payload.text ?? ""));
     const key = norm(text);
     if (!key) continue;
     const g = groups.get(key);
@@ -196,7 +205,7 @@ export function buildBluffOptions(
   }
   const id = () => Math.floor(rand() * 36 ** 6).toString(36).padStart(6, "0");
   const all = [...groups.values()].map((g) => ({ id: id(), ...g }));
-  const truthOpt = { id: id(), text: truth, authors: [] as string[] };
+  const truthOpt = { id: id(), text: bluffDisplay(truth), authors: [] as string[] };
   all.push(truthOpt);
   for (let i = all.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
