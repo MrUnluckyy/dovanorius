@@ -20,6 +20,43 @@ export function ThemeRoot({ theme, children, className = "" }: { theme?: Theme |
 }
 
 /**
+ * Never scroll during a game: fills the space it is given and, if what is inside is
+ * taller (or wider), scales it down until it fits. Text should already be sized by
+ * <Fit>; this is the safety net for everything else (long options, small phones).
+ * Transforms keep pointer maths right (draw uses getBoundingClientRect).
+ */
+export function ScaleToFit({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const outer = useRef<HTMLDivElement | null>(null);
+  const inner = useRef<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState({ scale: 1, dy: 0 });
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i) return;
+    const measure = () => {
+      const h = i.offsetHeight, w = i.scrollWidth;
+      if (!h || !o.clientHeight) return;
+      const scale = Math.min(1, o.clientHeight / h, o.clientWidth / Math.max(w, 1));
+      // an overflowing grid item is start-aligned (safe alignment), so centre it ourselves
+      const dy = scale < 1 ? (o.clientHeight - h * scale) / 2 : 0;
+      setFit((cur) => (Math.abs(cur.scale - scale) < 0.005 && Math.abs(cur.dy - dy) < 1 ? cur : { scale, dy }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
+  const style: React.CSSProperties | undefined = fit.scale < 1
+    ? { alignSelf: "start", transformOrigin: "top center", transform: `translateY(${fit.dy}px) scale(${fit.scale})` }
+    : undefined;
+  return (
+    <div ref={outer} className={`pg-scale ${className}`}>
+      <div ref={inner} className="pg-scale-inner" style={style}>{children}</div>
+    </div>
+  );
+}
+
+/**
  * The frame a game sits in. Dial-up '98 draws it as a Windows 95 window with a
  * title bar; the other skins only keep the body.
  */
@@ -90,9 +127,13 @@ export function Countdown({ deadline, total, big = false }: { deadline: string |
 
 export function Leaderboard({ rows, highlight, limit = 12, big = false, online }: { rows: LeaderRow[]; highlight?: string | null; limit?: number; big?: boolean; online?: Set<string> }) {
   const max = Math.max(1, ...rows.map((r) => r.points));
+  const shown = rows.slice(0, limit);
+  // a big board with many players reads down two columns instead of running off the TV
+  const twoCols = big && shown.length > 6;
   return (
-    <ol className="flex w-full flex-col gap-2">
-      {rows.slice(0, limit).map((r, i) => (
+    <ol className={twoCols ? "grid w-full grid-flow-col gap-x-6 gap-y-2" : "flex w-full flex-col gap-2"}
+      style={twoCols ? { gridTemplateRows: `repeat(${Math.ceil(shown.length / 2)}, auto)` } : undefined}>
+      {shown.map((r, i) => (
         <li key={r.user_id} className={`pg-card pg-rise flex items-center gap-4 ${big ? "px-5 py-3" : "px-3 py-2"} ${r.user_id === highlight ? "ring-4 ring-pg-accent" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
           <span className={`pg-num w-10 text-center font-bold ${big ? "text-4xl" : "text-xl"}`}>{r.rank}</span>
           <Avatar kind={r.avatar_kind} value={r.avatar} size={big ? 60 : 36} online={online ? online.has(r.user_id) : undefined} />

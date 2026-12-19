@@ -12,7 +12,7 @@ import { PhoneView } from "@/components/party/PhoneView";
 import { ThemeRoot } from "@/components/party/ui";
 import { JoinForm } from "../_components/PlayClient";
 
-export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean }) {
+export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean }) {
   const d = usePartyT();
   const lang = useLocale() === "en" ? "en" : "lt";
   const router = useRouter();
@@ -23,7 +23,7 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
   // browser-only: the fake timer is relative to "now", which differs between server and client
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); }, []);
-  const live = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now }) : null), [skin, game, phase, lang, now]);
+  const live = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long }) : null), [skin, game, phase, lang, now, props.long]);
 
   const set = (k: string, v: string) => {
     const q = new URLSearchParams({ skin, game, phase, view, [k]: v });

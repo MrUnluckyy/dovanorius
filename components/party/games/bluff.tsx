@@ -30,7 +30,7 @@ export function BluffPhone({ live, d, me }: GameProps) {
           else setSent(text.trim());
         } catch (err) { setMsg(errorText(d, err)); }
       }}>
-        <p className="text-xl font-semibold">{item.content.question}</p>
+        <p className="text-lg font-semibold leading-snug">{item.content.question}</p>
         <label className="pg-label">{d.writeFake}</label>
         <input className="pg-input" maxLength={80} value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} autoFocus />
         {msg && <p className="text-pg-accent2">{msg}</p>}

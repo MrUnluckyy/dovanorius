@@ -5,7 +5,7 @@ import type { Live } from "@/lib/party/live";
 import type { T } from "@/lib/party/i18n";
 import { skinOf, type ScreenKey } from "@/lib/party/theme";
 import { DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS } from "@/lib/party/engine/scoring";
-import { Avatar, Countdown, ThemeRoot, Window, Fit } from "@/components/party/ui";
+import { Avatar, Countdown, ThemeRoot, Window, Fit, ScaleToFit } from "@/components/party/ui";
 import { ReactionBar } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
 import { itemKey } from "@/components/party/games/common";
@@ -80,7 +80,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
         </header>
         <Window title={title}>
           {showTimer && <div className="mb-4 w-full"><Countdown deadline={ev.phase_deadline} total={total} /></div>}
-          <div className="pg-phone-body w-full">{body}</div>
+          <div className="pg-phone-body w-full"><ScaleToFit>{body}</ScaleToFit></div>
         </Window>
         {showReactions && <ReactionBar live={live} me={userId} />}
       </div>

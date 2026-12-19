@@ -37,7 +37,7 @@ export function QuizPhone({ live, d, me }: GameProps) {
   if (choice !== undefined) {
     return (
       <div className="flex w-full flex-col items-center gap-5">
-        <div className={`pg-answer pg-answer-${choice} pg-pop w-full text-xl`}>
+        <div className={`pg-answer pg-answer-${choice} pg-pop w-full text-lg leading-snug`}>
           <span className="pg-answer-mark">{marks[choice]}</span>{options[choice]}
         </div>
         <Waiting text={d.waitingOthers} />
@@ -46,10 +46,10 @@ export function QuizPhone({ live, d, me }: GameProps) {
   }
   return (
     <div className="flex w-full flex-col gap-4">
-      <Fit as="p" max={24} min={16} maxHeight={150} className="w-full text-left font-bold leading-snug">{item.content.question || (live.round?.game === "song" ? d.whichSong : "")}</Fit>
+      <Fit as="p" max={20} min={14} maxHeight={130} className="w-full text-left font-bold leading-snug">{item.content.question || (live.round?.game === "song" ? d.whichSong : "")}</Fit>
       <div className="flex flex-col gap-3">
         {options.map((o, i) => (
-          <button key={i} className={`pg-answer pg-answer-${i} min-h-20 text-xl`}
+          <button key={i} className={`pg-answer pg-answer-${i} min-h-14 text-left text-base leading-snug`}
             onClick={async () => {
               setPicked(i);
               try { await submit(item.id, "answer", { choice: i }); } catch (e) { setPicked(undefined); setErr(errorText(d, e)); }

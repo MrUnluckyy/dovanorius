@@ -31,7 +31,7 @@ export function PhotoPhone({ live, d, me }: GameProps) {
     }
     return (
       <div className="flex w-full flex-col items-center gap-5">
-        <p className="text-2xl font-semibold">{item.content.prompt}</p>
+        <p className="text-lg font-semibold leading-snug">{item.content.prompt}</p>
         <label className={`pg-btn w-full py-6 text-xl ${busy ? "opacity-50" : ""}`}>
           📸 {busy ? d.uploading : d.takeChallengePhoto}
           <input type="file" accept="image/*" capture="environment" className="hidden" disabled={busy}
@@ -67,7 +67,7 @@ export function PhotoPhone({ live, d, me }: GameProps) {
     return (
       <div className="flex w-full flex-col gap-3">
         <p className="text-lg font-semibold">{d.voteBest}</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-2 ${photos.length > 4 ? "grid-cols-3" : "grid-cols-2"}`}>
           {photos.map((p) => (
             <button key={p.user_id} className="overflow-hidden rounded-2xl active:scale-95"
               onClick={async () => {
@@ -94,13 +94,17 @@ export function PhotoTv({ live, d }: GameProps) {
   const reveal = ev.phase === "reveal" ? ev.state.reveal : undefined;
   const photos = ev.state.photos ?? [];
   const sorted = reveal ? [...photos].sort((a, b) => (reveal.counts?.[b.user_id] ?? 0) - (reveal.counts?.[a.user_id] ?? 0)) : photos;
+  // square tiles: cap the grid's width so every row fits the screen height (a winner takes 2×2)
+  const cols = photos.length > 6 ? 4 : 3;
+  const winners = reveal ? photos.filter((p) => reveal.winners?.includes(p.user_id)).length : 0;
+  const rows = Math.max(1, Math.ceil((photos.length + winners * 3) / cols));
   return (
     <div className="flex w-full max-w-7xl flex-col items-center gap-8">
       <Fit as="h2" max={64} min={28} maxHeight={230} className="w-full text-center font-bold leading-tight">{item.content.prompt}</Fit>
       {ev.phase === "answer" && <AnsweredBar live={live} d={d} />}
       {ev.phase !== "answer" && (
         photos.length === 0 ? <p className="text-3xl text-pg-muted">{d.noPhotos}</p> : (
-          <div className={`grid w-full gap-4 ${photos.length > 6 ? "grid-cols-4" : "grid-cols-3"}`}>
+          <div className={`mx-auto grid w-full gap-4 ${cols === 4 ? "grid-cols-4" : "grid-cols-3"}`} style={{ maxWidth: `calc((100dvh - 24rem) * ${cols} / ${rows})` }}>
             {sorted.map((p, i) => {
               const win = reveal?.winners?.includes(p.user_id);
               return (

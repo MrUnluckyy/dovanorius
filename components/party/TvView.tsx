@@ -7,7 +7,7 @@ import type { T } from "@/lib/party/i18n";
 import { skinOf, type ScreenKey } from "@/lib/party/theme";
 import { DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS } from "@/lib/party/engine/scoring";
 import type { LeaderRow, PartyPlayer } from "@/lib/party/types";
-import { Avatar, Countdown, Leaderboard, ThemeRoot, Window, useTick, Fit } from "@/components/party/ui";
+import { Avatar, Countdown, Leaderboard, ThemeRoot, Window, useTick, Fit, ScaleToFit } from "@/components/party/ui";
 import { msLeft } from "@/lib/party/clock";
 import { ReactionLayer } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
@@ -91,7 +91,7 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
   } else if (ev.phase === "scores") {
     windowTitle = exe("scores");
     body = (
-      <div className="w-full max-w-4xl">
+      <div className={`w-full ${live.leaderboard.length > 6 ? "max-w-7xl" : "max-w-4xl"}`}>
         <Fit as="h1" max={88} min={40} className="pg-title mb-8 w-full text-center">{d.scoreboard}</Fit>
         <Leaderboard rows={live.leaderboard} big limit={10} online={live.online} />
       </div>
@@ -133,7 +133,7 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
         </header>
         <main className="pg-tv-main">
           <Window title={windowTitle} urgent={timed && (msLeft(ev.phase_deadline) ?? Infinity) < 5000} className={nineties ? "max-w-[1500px]" : ""}>
-            {body}
+            <ScaleToFit>{body}</ScaleToFit>
           </Window>
         </main>
         {controls && <footer className="pg-tv-controls">{controls}</footer>}
