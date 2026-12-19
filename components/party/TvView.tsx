@@ -72,7 +72,7 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
     windowTitle = exe(round.game);
     body = (
       <div className="flex max-w-5xl flex-col items-center gap-7 py-6 text-center">
-        <div className="text-2xl font-bold opacity-80">{d.round} <span className="pg-num text-4xl">{round.idx + 1}</span> {d.of} <span className="pg-num text-4xl">{live.rounds.length}</span></div>
+        <div className="text-2xl font-bold opacity-80">{d.round} <span className="pg-num text-4xl">{live.rounds.indexOf(round) + 1}</span> {d.of} <span className="pg-num text-4xl">{live.rounds.length}</span></div>
         <Fit as="h1" max={128} min={44} maxHeight={300} className="pg-title w-full text-center">{round.title || d.games[round.game].name}</Fit>
         {round.title && <div className="text-3xl font-semibold opacity-80">{d.games[round.game].name}</div>}
         {nineties
@@ -102,7 +102,7 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
   }
 
   const roundInfo = round && ev.phase !== "lobby" && ev.phase !== "podium"
-    ? `${d.round} ${round.idx + 1}/${live.rounds.length} — ${round.title || d.games[round.game].name}${ev.item_idx >= 0 && live.itemsInRound > 1 ? `, ${ev.item_idx + 1}/${live.itemsInRound}` : ""}`
+    ? `${d.round} ${live.rounds.indexOf(round) + 1}/${live.rounds.length} — ${round.title || d.games[round.game].name}${ev.item_idx >= 0 && live.itemsInRound > 1 ? `, ${ev.item_idx + 1}/${live.itemsInRound}` : ""}`
     : null;
 
   return (

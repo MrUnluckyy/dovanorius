@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { sb } from "@/lib/party/supabase";
 import { setServerNow } from "@/lib/party/clock";
-import type { PartyPlayer, SessionRow, Item, LeaderRow, Round, Submission } from "@/lib/party/types";
+import { playable, type PartyPlayer, type SessionRow, type Item, type LeaderRow, type Round, type Submission } from "@/lib/party/types";
 
 /**
  * Live view of one event (SPEC §3.3).
@@ -125,7 +125,7 @@ export function useLiveEvent(eventId: string | null, role: Role, playerId?: stri
     ]);
     if (typeof now === "string") setServerNow(now, (t0 + Date.now()) / 2);
     if (!ev) return;
-    roundsRef.current = (rs ?? []) as Round[];
+    roundsRef.current = playable((rs ?? []) as Round[]);
     setPlayers((ps ?? []) as PartyPlayer[]);
     setRounds(roundsRef.current);
     if (applyEvent(ev as SessionRow) === "stale") return;
