@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useLiveEvent } from "@/lib/party/live";
 import { usePartyT } from "@/lib/party/i18n";
 import { advance, pause, resume } from "@/lib/party/engine/host";
-import { Loading, ThemeRoot } from "@/components/party/ui";
+import { Centered, Loading, ThemeRoot } from "@/components/party/ui";
+import { createClient } from "@/utils/supabase/client";
 import { HostControls, useAutoAdvance } from "@/components/party/HostControls";
 import { TvView } from "@/components/party/TvView";
 import { SoundToggle, useTvSound } from "@/components/party/Sound";
@@ -15,6 +16,7 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
   const ev = live.event;
   const d = usePartyT();
   const [showControls, setShowControls] = useState(true);
+  const signedOut = useSignedOut();
   useAutoAdvance(live);
   useTvSound(live);
 
@@ -31,6 +33,23 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
     return () => window.removeEventListener("keydown", onKey);
   }, [ev]);
 
+  // The TV runs the game as the host, under RLS: without a session every read is
+  // a 401 and the screen just stops (2026-12-19: signing out on another device
+  // revoked this tab's refresh token mid-question). Say so instead of freezing.
+  if (signedOut) {
+    const next = typeof window === "undefined" ? "/zaidimai" : window.location.pathname + window.location.search;
+    return (
+      <ThemeRoot theme={ev?.theme}>
+        <Centered className="max-w-xl">
+          <div className="pg-card pg-dialog px-8 py-8" role="alert">
+            <h1 className="pg-title text-4xl">{d.tvSignedOut}</h1>
+            <p className="text-lg leading-snug">{d.tvSignedOutBody}</p>
+            <a className="pg-btn text-xl" href={`/prisijungti?next=${encodeURIComponent(next)}`}>{d.tvSignIn}</a>
+          </div>
+        </Centered>
+      </ThemeRoot>
+    );
+  }
   if (!ev) return <ThemeRoot><Loading /></ThemeRoot>;
   return (
     <TvView live={live} d={d} url={joinUrl} tray={<SoundToggle d={d} />}
@@ -41,4 +60,26 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
         </>
       )} />
   );
+}
+
+/**
+ * True once the browser session is gone (signed out here, or the refresh token was
+ * revoked elsewhere and the refresh failed: supabase-js emits SIGNED_OUT for both).
+ * Signing back in, e.g. in another tab, reloads the page so every query reruns.
+ */
+function useSignedOut(): boolean {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    let lost = false;
+    const { data } = createClient().auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || (event !== "INITIAL_SESSION" && !session)) {
+        lost = true;
+        setOut(true);
+      } else if (session && lost) {
+        window.location.reload();
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return out;
 }

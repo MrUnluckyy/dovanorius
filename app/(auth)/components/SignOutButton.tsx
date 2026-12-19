@@ -13,7 +13,10 @@ export function SignOutButton({ className }: { className?: string }) {
 
   const handleSignOut = async () => {
     try {
-      await supabase.auth.signOut();
+      // "local": sign out this browser only. The default ("global") revokes every
+      // session of the account, which signed people out of the mobile app and
+      // froze a game-night TV running on another device (2026-12-19).
+      await supabase.auth.signOut({ scope: "local" });
       router.push("/");
     } catch (error) {
       toast.error("Klaida atsijungiant.");
