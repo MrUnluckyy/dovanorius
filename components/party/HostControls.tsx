@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Live } from "@/lib/party/live";
-import type { T } from "@/lib/party/i18n";
+import { errorText, type T } from "@/lib/party/i18n";
 import { msLeft } from "@/lib/party/clock";
 import { MULTI_TRY } from "@/lib/party/engine/scoring";
 import { addTime, advance, openLobby, pause, playAgain, restartItem, resume } from "@/lib/party/engine/host";
@@ -11,6 +11,7 @@ import { addTime, advance, openLobby, pause, playAgain, restartItem, resume } fr
 export function HostControls({ live, d, compact = false }: { live: Live; d: T; compact?: boolean }) {
   const ev = live.event;
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   // play again wipes the scores: first tap arms, second tap (within 4 s) does it
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -21,7 +22,8 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
   if (!ev) return null;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
-    try { await fn(); } catch (e) { console.error(e); } finally { setBusy(false); }
+    // a button that silently does nothing looks exactly like a frozen game
+    try { await fn(); setErr(null); } catch (e) { console.error(e); setErr(errorText(d, e)); } finally { setBusy(false); }
   };
   const timed = ev.phase === "answer" || ev.phase === "vote";
   const cls = compact ? "pg-btn py-4 text-lg" : "pg-btn";
@@ -43,6 +45,7 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
         </button>
       )}
       {(timed || ev.phase === "reveal") && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => restartItem(ev.id))}>↺ {d.restart}</button>}
+      {err && <span role="alert" className={`text-sm font-bold text-red-500 ${compact ? "col-span-2" : ""}`}>{err}</span>}
     </div>
   );
 }
@@ -63,23 +66,22 @@ export function useAutoAdvance(live: Live) {
         ? eligible.every((p) => solved.includes(p))
         : eligible.every((p) => answered.has(p))
     );
+    // One attempt per version, but a failed or no-op attempt (network blip,
+    // expired session, item not loaded yet) unlocks again after 3 s. Locking
+    // forever on a failure left the TV stuck until someone reloaded it.
+    const version = ev.version;
     const go = () => {
-      if (tried.current === ev.version) return;
-      tried.current = ev.version;
-      void advance(ev.id, ev.version).catch(console.error);
+      if (tried.current === version) return;
+      tried.current = version;
+      const unlock = () => setTimeout(() => { if (tried.current === version) tried.current = -1; }, 3000);
+      advance(ev.id, version).then((ok) => { if (!ok) unlock(); }, (e) => { console.error(e); unlock(); });
     };
-    if (allDone) {
-      const t = setTimeout(go, 1200);
-      return () => clearTimeout(t);
-    }
+    // Polling (rather than a one-shot timer) is what lets the retry happen.
+    // grace for in-flight submissions: the DB accepts until deadline + 1.5 s
+    const armedAt = Date.now();
     const id = setInterval(() => {
-      const left = msLeft(ev.phase_deadline);
-      if (left !== null && left <= 0) {
-        // grace for in-flight submissions (DB accepts until deadline + 1.5 s)
-        setTimeout(go, 1600);
-        clearInterval(id);
-      }
-    }, 200);
+      if (allDone ? Date.now() - armedAt >= 1200 : (msLeft(ev.phase_deadline) ?? 1) <= -1600) go();
+    }, 250);
     return () => clearInterval(id);
   }, [ev, round, players, answered, solved]);
 }
