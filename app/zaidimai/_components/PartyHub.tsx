@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { usePartyT } from "@/lib/party/i18n";
 import { loginRedirect } from "@/utils/auth/account";
 import type { SessionRow } from "@/lib/party/types";
+import { playAgain } from "@/lib/party/engine/host";
 import { CreateNight } from "./CreateNight";
 
 export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mine: SessionRow[]; defaultTitle: string }) {
@@ -42,6 +43,7 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
                   <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/redaguoti`}>✏️ {d.editProgram}</Link>
                   <a className="nr-btn nr-btn-primary nr-btn-sm" href={`/zaidimai/${s.code}/tv`} target="_blank" rel="noreferrer">📺 TV</a>
                   {s.status === "finished" && <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/rezultatai`}>🏆</Link>}
+                  {s.status === "finished" && <PlayAgainButton id={s.id} label={d.playAgain} confirmLabel={d.playAgainConfirm} />}
                 </div>
               ))}
             </section>
@@ -54,5 +56,23 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
         </div>
       )}
     </div>
+  );
+}
+
+/** Reset a finished night to the lobby (scores wiped). Two taps, like on the TV. */
+function PlayAgainButton({ id, label, confirmLabel }: { id: string; label: string; confirmLabel: string }) {
+  const router = useRouter();
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className={`nr-btn nr-btn-sm ${armed ? "nr-btn-dark" : "nr-btn-outline"}`} disabled={busy}
+      onBlur={() => setArmed(false)}
+      onClick={async () => {
+        if (!armed) return setArmed(true);
+        setBusy(true);
+        try { await playAgain(id); router.refresh(); } catch (e) { console.error(e); } finally { setBusy(false); setArmed(false); }
+      }}>
+      ↺ {armed ? confirmLabel : label}
+    </button>
   );
 }

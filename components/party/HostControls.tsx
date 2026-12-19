@@ -5,12 +5,19 @@ import type { Live } from "@/lib/party/live";
 import type { T } from "@/lib/party/i18n";
 import { msLeft } from "@/lib/party/clock";
 import { MULTI_TRY } from "@/lib/party/engine/scoring";
-import { addTime, advance, openLobby, pause, restartItem, resume } from "@/lib/party/engine/host";
+import { addTime, advance, openLobby, pause, playAgain, restartItem, resume } from "@/lib/party/engine/host";
 
 /** Buttons for the host (TV bottom bar and the remote). */
 export function HostControls({ live, d, compact = false }: { live: Live; d: T; compact?: boolean }) {
   const ev = live.event;
   const [busy, setBusy] = useState(false);
+  // play again wipes the scores: first tap arms, second tap (within 4 s) does it
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
   if (!ev) return null;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -29,6 +36,12 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
       {ev.status === "live" && timed && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => pause(ev.id))}>⏸ {d.pause}</button>}
       {ev.status === "paused" && <button className={cls} disabled={busy} onClick={() => run(() => resume(ev.id))}>▶ {d.resume}</button>}
       {timed && ev.status === "live" && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => addTime(ev.id, 15))}>⏱ {d.plus15}</button>}
+      {ev.status === "finished" && (
+        <button className={`${cls} ${compact ? "col-span-2 py-6 text-2xl" : ""}`} disabled={busy}
+          onClick={() => armed ? run(() => playAgain(ev.id)).then(() => setArmed(false)) : setArmed(true)}>
+          {armed ? `⚠️ ${d.playAgainConfirm}` : `↺ ${d.playAgain}`}
+        </button>
+      )}
       {(timed || ev.phase === "reveal") && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => restartItem(ev.id))}>↺ {d.restart}</button>}
     </div>
   );
