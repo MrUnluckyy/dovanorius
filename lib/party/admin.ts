@@ -108,6 +108,13 @@ export async function swapRounds(a: Round, b: Round) {
   check(await sb().from("party_rounds").update({ idx: b.idx }).eq("id", a.id));
 }
 
+/** Switch a round off (kept, but skipped when playing) or back on. */
+export async function setRoundDisabled(round: Round, disabled: boolean) {
+  const config: RoundConfig = { ...round.config };
+  if (disabled) config.disabled = true; else delete config.disabled;
+  check(await sb().from("party_rounds").update({ config }).eq("id", round.id));
+}
+
 /** Save a round's title/config and replace its item list (items keep ids where possible). */
 export async function saveRound(round: Round, patch: { title: string; config: RoundConfig }, items: EditableItem[]) {
   check(await sb().from("party_rounds").update(patch).eq("id", round.id));

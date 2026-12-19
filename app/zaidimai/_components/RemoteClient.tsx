@@ -30,7 +30,7 @@ function Remote({ eventId, tvHref }: { eventId: string; tvHref: string }) {
           </div>
           <div className="mt-1 text-sm text-pg-muted">
             {ev.phase}
-            {round && ` · ${d.round} ${round.idx + 1}: ${round.title || d.games[round.game].name}`}
+            {round && ` · ${d.round} ${live.rounds.indexOf(round) + 1}: ${round.title || d.games[round.game].name}`}
             {ev.item_idx >= 0 && ` · ${ev.item_idx + 1}/${live.itemsInRound}`}
           </div>
           {(ev.phase === "answer" || ev.phase === "vote") && (
@@ -66,11 +66,11 @@ function Remote({ eventId, tvHref }: { eventId: string; tvHref: string }) {
         <section className="pg-card p-3">
           <h3 className="mb-2 font-semibold">{d.editor.program}</h3>
           <ul className="flex flex-col gap-1">
-            {live.rounds.map((r) => (
+            {live.rounds.map((r, n) => (
               <li key={r.id}>
                 <button className={`w-full rounded-lg px-3 py-2 text-left ${r.idx === ev.round_idx ? "bg-pg-accent/40" : "bg-white/5"}`}
                   onClick={() => { if (window.confirm(d.jumpConfirm)) void jumpToRound(ev.id, r.idx); }}>
-                  {GAMES[r.game].icon} {r.idx + 1}. {r.title || d.games[r.game].name}
+                  {GAMES[r.game].icon} {n + 1}. {r.title || d.games[r.game].name}
                 </button>
               </li>
             ))}
