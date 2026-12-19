@@ -15,7 +15,11 @@ import { Assistant, DesktopExtras, Garland, PauseScreen, TvOverlay } from "@/com
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** The whole big screen for any skin. Pure: everything comes from `live` (real or a preview mock). */
-export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode }) {
+export function TvView({ live, d, url, controls, tray, onKick }: {
+  live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode;
+  /** host's TV only (never the preview or phones): remove / let back in a player from the lobby */
+  onKick?: (userId: string, kicked: boolean) => Promise<unknown>;
+}) {
   useTick(500);
   const iconRows = useIconRows();
   const ev = live.event;
@@ -37,7 +41,8 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
 
   if (ev.phase === "lobby" || ev.status === "draft") {
     windowTitle = exe("lobby");
-    const icons = <PlayerIcons players={active} online={live.online} />;
+    const icons = <PlayerIcons players={active} online={live.online} onKick={onKick} d={d} />;
+    const kickedRow = onKick && <KickedRow players={live.players.filter((p) => p.kicked)} onKick={onKick} d={d} />;
     // desktop icons fill columns of six from the left, like a real desktop; the window moves over
     if (nineties) desktop = <><div className="pg-desktop-icons">{icons}</div><DesktopExtras d={d} /></>;
     iconCols = nineties ? Math.max(1, Math.ceil(active.length / iconRows)) : 0;
@@ -58,11 +63,13 @@ export function TvView({ live, d, url, controls, tray }: { live: Live; d: T; url
             <div className="flex items-center gap-4 text-xl font-bold">
               {d.players}
               <span className="pg-num bg-black px-3 py-1 text-4xl tracking-[0.2em] text-[#39ff14]">{String(active.length).padStart(4, "0")}</span>
+              {kickedRow}
             </div>
           ) : (
             <>
               <div className="text-2xl font-bold">{d.players} <span className="pg-num">{active.length}</span></div>
               <div className="flex flex-wrap gap-4">{icons}</div>
+              {kickedRow}
             </>
           )}
         </div>
@@ -160,18 +167,52 @@ function useIconRows() {
   return rows;
 }
 
-/** Players as icons; the newest one is "selected" (90s desktop) / highlighted. */
-function PlayerIcons({ players, online }: { players: PartyPlayer[]; online: Set<string> }) {
+/** Players as icons; the newest one is "selected" (90s desktop) / highlighted. With onKick (host's TV) each has a ✕. */
+function PlayerIcons({ players, online, onKick, d }: { players: PartyPlayer[]; online: Set<string>; onKick?: (userId: string, kicked: boolean) => Promise<unknown>; d: T }) {
   const newest = players.reduce<PartyPlayer | null>((a, p) => (!a || p.joined_at > a.joined_at ? p : a), null);
+  // a stray click must not remove a guest: the first click arms, the second (within 3 s) kicks
+  const [armed, setArmed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(null), 3000);
+    return () => clearTimeout(t);
+  }, [armed]);
   return (
     <>
       {players.map((p) => (
-        <div key={p.user_id} className="pg-icon pg-pop" data-new={p.user_id === newest?.user_id || undefined}>
+        <div key={p.user_id} className="pg-icon pg-pop relative" data-new={p.user_id === newest?.user_id || undefined}>
           <Avatar kind={p.avatar_kind} value={p.avatar} size={76} online={online.has(p.user_id)} />
-          <span className="pg-icon-label">{p.display_name}</span>
+          <span className="pg-icon-label">{armed === p.user_id ? `${d.kick}?` : p.display_name}</span>
+          {onKick && (
+            <button type="button" className="pg-kick" data-armed={armed === p.user_id || undefined}
+              aria-label={`${d.kick}: ${p.display_name}`} title={`${d.kick}: ${p.display_name}`}
+              onClick={() => {
+                if (armed !== p.user_id) return setArmed(p.user_id);
+                setArmed(null);
+                void onKick(p.user_id, true).catch(console.error);
+              }}>
+              {armed === p.user_id ? "✓" : "✕"}
+            </button>
+          )}
         </div>
       ))}
     </>
+  );
+}
+
+/** Host's TV lobby: who was kicked, with a way back in (mis-clicks happen). */
+function KickedRow({ players, onKick, d }: { players: PartyPlayer[]; onKick: (userId: string, kicked: boolean) => Promise<unknown>; d: T }) {
+  if (!players.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-base font-normal opacity-80">
+      <span>{d.kickedList}:</span>
+      {players.map((p) => (
+        <button key={p.user_id} type="button" className="pg-btn pg-btn-ghost px-3 py-1 text-sm"
+          onClick={() => void onKick(p.user_id, false).catch(console.error)}>
+          {p.display_name} · {d.unkick}
+        </button>
+      ))}
+    </div>
   );
 }
 
