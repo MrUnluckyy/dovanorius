@@ -1,4 +1,4 @@
-import type { GameKind, ItemSecret, Reveal, RoundConfig, ScoreRow, Submission } from "@/lib/party/types";
+import type { GameKind, ItemSecret, LeaderRow, Reveal, RoundConfig, ScoreRow, Submission } from "@/lib/party/types";
 
 /** Points for 1st, 2nd, … place; everyone after the table gets the last value. */
 export const PLACE_POINTS = [1000, 800, 600, 500, 400, 300, 200];
@@ -234,4 +234,14 @@ export function normText(p: string): string {
 export function pickDrawer(playersByJoin: string[], itemIdx: number, roundIdx: number): string | undefined {
   if (playersByJoin.length === 0) return undefined;
   return playersByJoin[(itemIdx + roundIdx) % playersByJoin.length];
+}
+
+/** The same players as the overall board, ranked by points scored in one round only. */
+export function roundRanking(players: LeaderRow[], scores: { user_id: string; points: number }[]): LeaderRow[] {
+  const sum = new Map<string, number>();
+  for (const s of scores) sum.set(s.user_id, (sum.get(s.user_id) ?? 0) + Number(s.points));
+  const rows = players
+    .map((p) => ({ ...p, points: sum.get(p.user_id) ?? 0 }))
+    .sort((a, b) => b.points - a.points || a.display_name.localeCompare(b.display_name, "lt"));
+  return rows.map((r) => ({ ...r, rank: 1 + rows.filter((o) => o.points > r.points).length }));
 }

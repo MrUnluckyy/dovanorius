@@ -12,7 +12,7 @@ function expect<T>(actual: T) {
     },
   };
 }
-import { bluffDisplay, buildBluffOptions, normText, score, type ScoreInput } from "./scoring";
+import { bluffDisplay, buildBluffOptions, normText, roundRanking, score, type ScoreInput } from "./scoring";
 import type { Submission } from "../types";
 
 let id = 0;
@@ -117,4 +117,14 @@ describe("buildBluffOptions", () => {
 
 it("normText mirrors SQL norm", () => {
   expect(normText("Šiaudų Ožys!")).toBe("siauduozys");
+});
+
+describe("roundRanking", () => {
+  const row = (id: string, name: string, points: number) => ({ user_id: id, display_name: name, avatar_kind: "emoji" as const, avatar: "🦊", points, rank: 0 });
+  it("ranks by this round's points only, ties share a place, players with none get 0", () => {
+    const totals = [row("a", "Ona", 5000), row("b", "Jonas", 3000), row("c", "Rūta", 100), row("d", "Eglė", 0)];
+    const scores = [{ user_id: "c", points: 800 }, { user_id: "c", points: 200 }, { user_id: "b", points: 1000 }, { user_id: "a", points: 300 }];
+    const r = roundRanking(totals, scores);
+    expect(r.map((x) => [x.display_name, x.points, x.rank])).toEqual([["Jonas", 1000, 1], ["Rūta", 1000, 1], ["Ona", 300, 3], ["Eglė", 0, 4]]);
+  });
 });

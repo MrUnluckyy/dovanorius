@@ -98,8 +98,9 @@ export function TvView({ live, d, url, controls, tray, onKick }: {
     windowTitle = exe("scores");
     body = (
       <div className={`w-full ${live.leaderboard.length > 6 ? "max-w-7xl" : "max-w-4xl"}`}>
-        <Fit as="h1" max={88} min={40} className="pg-title mb-8 w-full text-center">{d.scoreboard}</Fit>
-        <Leaderboard rows={live.leaderboard} big limit={10} online={live.online} />
+        <Fit as="h1" max={88} min={40} className="pg-title mb-8 w-full text-center">{d.roundResults}{round ? `: ${round.title || d.games[round.game].name}` : ""}</Fit>
+        {/* this round only: overall totals wait for the podium */}
+        <Leaderboard rows={live.roundBoard} big limit={10} online={live.online} />
       </div>
     );
   } else if (ev.phase === "podium") {

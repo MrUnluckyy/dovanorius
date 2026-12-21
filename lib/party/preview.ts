@@ -2,7 +2,7 @@ import type { Live } from "@/lib/party/live";
 import { SKINS, type SkinId } from "@/lib/party/theme";
 import { CHARACTERS } from "@/components/party/characters";
 import { samplePack } from "@/lib/party/samples";
-import { buildBluffOptions, score, DEFAULT_SECONDS } from "@/lib/party/engine/scoring";
+import { buildBluffOptions, roundRanking, score, DEFAULT_SECONDS } from "@/lib/party/engine/scoring";
 import type { GameKind, Item, ItemContent, LeaderRow, PartyPlayer, Phase, Round, SessionRow, Submission } from "@/lib/party/types";
 
 /**
@@ -99,6 +99,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
 
   const totals = [4120, 3680, 3680, 2950, 2210, 1840, 1500, 1210, 880, 640, 300, 120];
   const leaderboard: LeaderRow[] = players.map((p, i) => ({ user_id: p.user_id, display_name: p.display_name, avatar_kind: p.avatar_kind, avatar: p.avatar, points: totals[i], rank: i === 2 ? 2 : i + 1 }));
+  const roundBoard = roundRanking(leaderboard, players.map((p, i) => ({ user_id: p.user_id, points: [1200, 900, 1500, 600, 300, 1100, 0, 450, 750, 200, 50, 950][i] ?? 0 })));
   const current = phase === "vote" ? votes : answers;
 
   return {
@@ -106,6 +107,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     item: event.item_idx >= 0 ? item : null,
     itemsInRound: roundsData[round.idx].items.length,
     leaderboard,
+    roundBoard,
     answered: new Set(phase === "answer" || phase === "vote" ? current.slice(0, Math.max(1, current.length - 2)).map((s) => s.user_id) : []),
     solved: game === "emoji" || game === "draw" ? answers.filter((a) => a.is_correct).map((a) => a.user_id) : [],
     mine: [],
