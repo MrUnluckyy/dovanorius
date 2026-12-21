@@ -140,7 +140,7 @@ export function Leaderboard({ rows, highlight, limit = 12, big = false, online }
       style={twoCols ? { gridTemplateRows: `repeat(${Math.ceil(shown.length / 2)}, auto)` } : undefined}>
       {shown.map((r, i) => (
         <li key={r.user_id} className={`pg-card pg-rise flex items-center gap-4 ${big ? "px-5 py-3" : "px-3 py-2"} ${r.user_id === highlight ? "ring-4 ring-pg-accent" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
-          <span className={`pg-num w-10 text-center font-bold ${big ? "text-4xl" : "text-xl"}`}>{r.rank}</span>
+          <span className={`pg-num min-w-10 shrink-0 whitespace-nowrap text-center font-bold ${big ? "text-4xl" : "text-xl"}`}>{r.rank}</span>
           <Avatar kind={r.avatar_kind} value={r.avatar} size={big ? 60 : 36} online={online ? online.has(r.user_id) : undefined} />
           <div className="min-w-0 flex-1">
             <div className={`truncate font-bold ${big ? "text-3xl" : "text-lg"}`}>{r.display_name}</div>

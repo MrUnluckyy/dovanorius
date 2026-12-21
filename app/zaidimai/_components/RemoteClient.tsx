@@ -18,7 +18,7 @@ function Remote({ eventId, tvHref }: { eventId: string; tvHref: string }) {
   const d = usePartyT();
   if (!ev) return null;
   const round = live.round;
-  const points = new Map(live.leaderboard.map((r) => [r.user_id, r.points]));
+  const points = new Map((ev.phase === "podium" ? live.leaderboard : live.roundBoard).map((r) => [r.user_id, r.points]));
   const total = ev.phase === "vote" ? round?.config.vote_seconds ?? DEFAULT_VOTE_SECONDS : round ? round.config.seconds ?? DEFAULT_SECONDS[round.game] : undefined;
   return (
     <ThemeRoot theme={ev.theme}>

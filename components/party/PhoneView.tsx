@@ -21,7 +21,8 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
   const me = live.players.find((p) => p.user_id === userId);
   const round = live.round;
   const Game = round ? GAMES[round.game].Phone : null;
-  const myRow = live.leaderboard.find((r) => r.user_id === userId);
+  // during the night a phone shows this round's points and place; the total waits for the podium
+  const myRow = (ev.phase === "podium" ? live.leaderboard : live.roundBoard).find((r) => r.user_id === userId);
   const total = ev.phase === "vote" ? round?.config.vote_seconds ?? DEFAULT_VOTE_SECONDS : round ? round.config.seconds ?? DEFAULT_SECONDS[round.game] : undefined;
 
   let title: string | undefined = exe("lobby");
@@ -56,7 +57,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
     title = exe(ev.phase === "podium" ? "podium" : "scores");
     body = (
       <div className="flex flex-col items-center gap-3">
-        <div className="font-bold opacity-80">{ev.phase === "podium" ? d.finalResults : d.scoreboard}</div>
+        <div className="font-bold opacity-80">{ev.phase === "podium" ? d.finalResults : d.roundResults}</div>
         <div className="pg-title pg-pop text-[7rem]">{myRow ? `#${myRow.rank}` : "…"}</div>
         <div className="text-2xl font-bold"><CountUp value={myRow?.points ?? 0} className="text-5xl" /> {d.points}</div>
         {ev.phase === "podium" && <Fit as="p" max={36} min={20} className="pg-title mt-4 w-full text-center">{d.thanks}</Fit>}

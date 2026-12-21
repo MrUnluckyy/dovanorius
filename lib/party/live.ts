@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { sb } from "@/lib/party/supabase";
 import { setServerNow } from "@/lib/party/clock";
+import { roundRanking } from "@/lib/party/engine/scoring";
 import { playable, type PartyPlayer, type SessionRow, type Item, type LeaderRow, type Round, type Submission } from "@/lib/party/types";
 
 /**
@@ -22,7 +23,10 @@ export type Live = {
   round: Round | null;
   item: Item | null;
   itemsInRound: number;
+  /** overall totals: kept for the podium, the remote and results */
   leaderboard: LeaderRow[];
+  /** the current round only: shown during the night, so the overall winner stays a surprise */
+  roundBoard: LeaderRow[];
   /** player ids that submitted in the current item+phase */
   answered: Set<string>;
   /** players who solved the current item (multi-try games), in order */
@@ -44,6 +48,7 @@ export function useLiveEvent(eventId: string | null, role: Role, playerId?: stri
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundItems, setRoundItems] = useState<Item[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderRow[]>([]);
+  const [roundBoard, setRoundBoard] = useState<LeaderRow[]>([]);
   const [subs, setSubs] = useState<SubmissionPing[]>([]);
   const [mineAll, setMine] = useState<Submission[]>([]);
   const [online, setOnline] = useState<Set<string>>(new Set());
@@ -65,17 +70,21 @@ export function useLiveEvent(eventId: string | null, role: Role, playerId?: stri
     const round = allRounds.find((r) => r.idx === ev.round_idx);
     const client = sb();
 
-    const [itemsRes, boardRes] = await Promise.all([
+    const wantBoard = ["reveal", "scores", "podium", "intro", "lobby"].includes(ev.phase) || role !== "player";
+    const [itemsRes, boardRes, roundRes] = await Promise.all([
       round ? client.from("party_items").select("*").eq("round_id", round.id).order("idx") : Promise.resolve({ data: [] }),
-      ["reveal", "scores", "podium", "intro", "lobby"].includes(ev.phase) || role !== "player"
-        ? client.rpc("party_leaderboard", { p_session: ev.id })
+      wantBoard ? client.rpc("party_leaderboard", { p_session: ev.id }) : Promise.resolve({ data: null }),
+      wantBoard && round
+        ? client.from("party_scores").select("user_id, points").eq("session_id", ev.id).eq("round_id", round.id)
         : Promise.resolve({ data: null }),
     ]);
     if (!fresh()) return;
     const list = (itemsRes.data ?? []) as Item[];
     setRoundItems(list);
     if (boardRes.data) {
-      setLeaderboard((boardRes.data as LeaderRow[]).map((r) => ({ ...r, points: Number(r.points), rank: Number(r.rank) })));
+      const totals = (boardRes.data as LeaderRow[]).map((r) => ({ ...r, points: Number(r.points), rank: Number(r.rank) }));
+      setLeaderboard(totals);
+      setRoundBoard(roundRanking(totals, (roundRes.data ?? []) as { user_id: string; points: number }[]));
     }
 
     const current = ev.item_idx >= 0 ? list.find((i) => i.idx === ev.item_idx) : undefined;
@@ -276,7 +285,8 @@ export function useLiveEvent(eventId: string | null, role: Role, playerId?: stri
   }, [subs, item, event?.phase]);
 
   return {
-    event, players, rounds, round, item, itemsInRound: roundItems.length, leaderboard,
+    event, players, rounds, round, item, itemsInRound: roundItems.length, leaderboard, roundBoard,
     answered, solved, mine, online, connection, send, on, refetch,
   };
 }
+
