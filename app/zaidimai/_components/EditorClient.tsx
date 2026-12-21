@@ -8,7 +8,6 @@ import { useLocale } from "next-intl";
 import { usePartyT, type T } from "@/lib/party/i18n";
 import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE } from "@/lib/party/engine/scoring";
 import { addRound, deleteRound, loadProgram, resetSession, saveRound, setRoundDisabled, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
-import { openLobby } from "@/lib/party/engine/host";
 import type { AvatarMode, SessionRow, GameKind, Theme } from "@/lib/party/types";
 import { ThemeRoot, Window } from "@/components/party/ui";
 import { GAMES } from "@/components/party/games";
@@ -56,8 +55,7 @@ export function EditorClient({ sessionId, code }: { sessionId: string; code: str
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {ev.status === "draft" && <button className="pg-btn px-5 py-2.5 text-[15px]" onClick={async () => { await openLobby(ev.id); await reload(); }}>{d.openLobby}</button>}
-              <a className={`pg-btn px-5 py-2.5 text-[15px] ${ev.status === "draft" ? "pg-btn-ghost" : ""}`} href={`${base}/tv`} target="_blank" rel="noreferrer">{d.openTv}</a>
+              <a className="pg-btn px-5 py-2.5 text-[15px]" href={`${base}/tv`} target="_blank" rel="noreferrer">{d.openTv}</a>
               <Link className="pg-btn pg-btn-ghost px-5 py-2.5 text-[15px]" href={`${base}/valdymas`}>{d.openRemote}</Link>
               {ev.status !== "draft" && (
                 <button className="px-2 py-2.5 text-[15px] font-semibold text-pg-muted underline-offset-4 hover:text-pg-bad hover:underline"

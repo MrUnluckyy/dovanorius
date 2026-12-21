@@ -5,7 +5,7 @@ import type { Live } from "@/lib/party/live";
 import { errorText, type T } from "@/lib/party/i18n";
 import { msLeft } from "@/lib/party/clock";
 import { MULTI_TRY } from "@/lib/party/engine/scoring";
-import { addTime, advance, openLobby, pause, playAgain, restartItem, resume } from "@/lib/party/engine/host";
+import { addTime, advance, pause, playAgain, restartItem, resume } from "@/lib/party/engine/host";
 
 /** Buttons for the host (TV bottom bar and the remote). */
 export function HostControls({ live, d, compact = false }: { live: Live; d: T; compact?: boolean }) {
@@ -29,7 +29,6 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
   const cls = compact ? "pg-btn py-4 text-lg" : "pg-btn";
   return (
     <div className={`flex flex-wrap items-center gap-2 ${compact ? "grid grid-cols-2" : ""}`}>
-      {ev.status === "draft" && <button className={cls} disabled={busy} onClick={() => run(() => openLobby(ev.id))}>{d.openLobby}</button>}
       {ev.status !== "draft" && ev.status !== "finished" && (
         <button className={`${cls} ${compact ? "col-span-2 py-6 text-2xl" : ""}`} disabled={busy || ev.status === "paused"} onClick={() => run(() => advance(ev.id, ev.version))}>
           {ev.phase === "lobby" ? `▶ ${d.start}` : `⏭ ${d.next}`}

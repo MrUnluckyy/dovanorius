@@ -182,6 +182,9 @@ function podium(): Patch {
 
 export async function openLobby(eventId: string) {
   const ev = await fresh(eventId);
+  // only a night nobody can join yet: the TV calls this on load, and must never
+  // reset a game that is already running
+  if (ev.status !== "draft") return false;
   return cas(ev, { status: "lobby", phase: "lobby", round_idx: -1, item_idx: -1, state: {}, phase_deadline: null });
 }
 
