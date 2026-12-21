@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLiveEvent } from "@/lib/party/live";
 import { usePartyT } from "@/lib/party/i18n";
-import { advance, kick, pause, resume } from "@/lib/party/engine/host";
+import { advance, kick, openLobby, pause, resume } from "@/lib/party/engine/host";
 import { Centered, Loading, ThemeRoot } from "@/components/party/ui";
 import { createClient } from "@/utils/supabase/client";
 import { HostControls, useAutoAdvance } from "@/components/party/HostControls";
@@ -19,6 +19,14 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
   const signedOut = useSignedOut();
   useAutoAdvance(live);
   useTvSound(live);
+
+  // Opening the TV means "we're playing": open the night for joining right away. It
+  // used to sit in draft behind an extra "Atidaryti" click while the QR was already on
+  // screen, so phones that scanned it were told the game wasn't open yet.
+  const draftId = ev?.status === "draft" && !signedOut ? ev.id : null;
+  useEffect(() => {
+    if (draftId) openLobby(draftId).catch((e) => console.error(e));
+  }, [draftId]);
 
   // keyboard: Space/→ next, P pause, F fullscreen, H hide controls
   useEffect(() => {
