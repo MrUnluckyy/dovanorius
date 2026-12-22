@@ -7,6 +7,7 @@ import { usePartyT } from "@/lib/party/i18n";
 import { loginRedirect } from "@/utils/auth/account";
 import type { SessionRow } from "@/lib/party/types";
 import { playAgain } from "@/lib/party/engine/host";
+import { deleteSession } from "@/lib/party/admin";
 import { CreateNight } from "./CreateNight";
 
 export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mine: SessionRow[]; defaultTitle: string }) {
@@ -44,6 +45,7 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
                   <a className="nr-btn nr-btn-primary nr-btn-sm" href={`/zaidimai/${s.code}/tv`} target="_blank" rel="noreferrer">📺 TV</a>
                   {s.status === "finished" && <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/rezultatai`}>🏆</Link>}
                   {s.status === "finished" && <PlayAgainButton id={s.id} label={d.playAgain} confirmLabel={d.playAgainConfirm} />}
+                  <DeleteNightButton id={s.id} label={d.deleteNight} confirmLabel={d.deleteNightConfirm} />
                 </div>
               ))}
             </section>
@@ -73,6 +75,24 @@ function PlayAgainButton({ id, label, confirmLabel }: { id: string; label: strin
         try { await playAgain(id); router.refresh(); } catch (e) { console.error(e); } finally { setBusy(false); setArmed(false); }
       }}>
       ↺ {armed ? confirmLabel : label}
+    </button>
+  );
+}
+
+/** Delete a night for good. Two taps, the second one says what it costs. */
+function DeleteNightButton({ id, label, confirmLabel }: { id: string; label: string; confirmLabel: string }) {
+  const router = useRouter();
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className={`nr-btn nr-btn-sm ${armed ? "nr-btn-dark" : "nr-btn-outline"}`} disabled={busy} aria-label={armed ? confirmLabel : label}
+      onBlur={() => setArmed(false)}
+      onClick={async () => {
+        if (!armed) return setArmed(true);
+        setBusy(true);
+        try { await deleteSession(id); router.refresh(); } catch (e) { console.error(e); setBusy(false); setArmed(false); }
+      }}>
+      🗑️ {armed ? confirmLabel : label}
     </button>
   );
 }

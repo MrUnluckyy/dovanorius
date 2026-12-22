@@ -7,7 +7,7 @@ import { SKINS, SKIN_LIST, skinOf, type SkinId } from "@/lib/party/theme";
 import { useLocale } from "next-intl";
 import { usePartyT, type T } from "@/lib/party/i18n";
 import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE } from "@/lib/party/engine/scoring";
-import { addRound, deleteRound, loadProgram, resetSession, saveRound, setRoundDisabled, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
+import { addRound, deleteRound, deleteSession, loadProgram, resetSession, saveRound, setRoundDisabled, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
 import type { AvatarMode, SessionRow, GameKind, Theme } from "@/lib/party/types";
 import { ThemeRoot, Window } from "@/components/party/ui";
 import { GAMES } from "@/components/party/games";
@@ -61,6 +61,8 @@ export function EditorClient({ sessionId, code }: { sessionId: string; code: str
                 <button className="px-2 py-2.5 text-[15px] font-semibold text-pg-muted underline-offset-4 hover:text-pg-bad hover:underline"
                   onClick={async () => { if (confirm(d.resetConfirm)) { await resetSession(ev.id); await reload(); } }}>{d.reset}</button>
               )}
+              <button className="px-2 py-2.5 text-[15px] font-semibold text-pg-muted underline-offset-4 hover:text-pg-bad hover:underline"
+                onClick={async () => { if (confirm(d.deleteNightAsk)) { await deleteSession(ev.id); window.location.assign("/zaidimai"); } }}>{d.deleteNight}</button>
             </div>
           </div>
         </header>

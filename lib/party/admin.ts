@@ -58,8 +58,14 @@ function stripRuntime(secret: ItemSecret): ItemSecret {
   return rest;
 }
 
+/**
+ * Delete a game night for good: rounds, questions, players, answers and scores go
+ * with it (FK cascades). RLS lets only the owner delete, and a refused delete is
+ * silent (0 rows), so ask for the row back and fail loudly if nothing went.
+ */
 export async function deleteSession(id: string) {
-  check(await sb().from("party_sessions").delete().eq("id", id));
+  const rows = check(await sb().from("party_sessions").delete().eq("id", id).select("id")) as { id: string }[];
+  if (!rows.length) throw new Error("delete_refused");
 }
 
 export async function updateSession(id: string, patch: Partial<SessionRow>) {
