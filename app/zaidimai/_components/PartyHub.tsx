@@ -7,7 +7,8 @@ import { usePartyT } from "@/lib/party/i18n";
 import { loginRedirect } from "@/utils/auth/account";
 import type { SessionRow } from "@/lib/party/types";
 import { playAgain } from "@/lib/party/engine/host";
-import { deleteSession } from "@/lib/party/admin";
+import { createSession, deleteSession } from "@/lib/party/admin";
+import { useLocale } from "next-intl";
 import { CreateNight } from "./CreateNight";
 
 export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mine: SessionRow[]; defaultTitle: string }) {
@@ -45,6 +46,7 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
                   <a className="nr-btn nr-btn-primary nr-btn-sm" href={`/zaidimai/${s.code}/tv`} target="_blank" rel="noreferrer">📺 TV</a>
                   {s.status === "finished" && <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/rezultatai`}>🏆</Link>}
                   {s.status === "finished" && <PlayAgainButton id={s.id} label={d.playAgain} confirmLabel={d.playAgainConfirm} />}
+                  <DuplicateNightButton source={s} label={d.duplicateNight} copyTitle={d.duplicateTitle} />
                   <DeleteNightButton id={s.id} label={d.deleteNight} confirmLabel={d.deleteNightConfirm} />
                 </div>
               ))}
@@ -93,6 +95,29 @@ function DeleteNightButton({ id, label, confirmLabel }: { id: string; label: str
         try { await deleteSession(id); router.refresh(); } catch (e) { console.error(e); setBusy(false); setArmed(false); }
       }}>
       🗑️ {armed ? confirmLabel : label}
+    </button>
+  );
+}
+
+/**
+ * Copy a night: same look, rounds, questions and answers (turned-off rounds stay off),
+ * new code, fresh draft with no players. Opens the copy's editor to rename it.
+ */
+function DuplicateNightButton({ source, label, copyTitle }: { source: SessionRow; label: string; copyTitle: string }) {
+  const router = useRouter();
+  const lang = useLocale() === "en" ? "en" : "lt";
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className="nr-btn nr-btn-outline nr-btn-sm" disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const title = copyTitle.replace("{title}", source.theme.title || source.title);
+          const copy = await createSession({ title, lang, skin: source.theme.skin ?? "noriuto", copyFrom: source.id });
+          router.push(`/zaidimai/${copy.code}/redaguoti`);
+        } catch (e) { console.error(e); setBusy(false); }
+      }}>
+      📄 {busy ? "…" : label}
     </button>
   );
 }
