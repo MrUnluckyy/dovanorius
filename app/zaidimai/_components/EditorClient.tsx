@@ -6,7 +6,7 @@ import { sb, publicUrl } from "@/lib/party/supabase";
 import { SKINS, SKIN_LIST, skinOf, type SkinId } from "@/lib/party/theme";
 import { useLocale } from "next-intl";
 import { usePartyT, type T } from "@/lib/party/i18n";
-import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE } from "@/lib/party/engine/scoring";
+import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE, scrambleWord } from "@/lib/party/engine/scoring";
 import { addRound, deleteRound, deleteSession, loadProgram, resetSession, saveRound, setRoundDisabled, swapRounds, updateSession, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
 import type { AvatarMode, SessionRow, GameKind, Theme } from "@/lib/party/types";
 import { ThemeRoot, Window } from "@/components/party/ui";
@@ -348,10 +348,18 @@ function ItemFields({ game, it, d, sessionId, onChange }: { game: GameKind; it: 
       );
     case "emoji":
       return (
-        <div className="grid grid-cols-[200px_1fr_1fr] gap-2">
-          <input className="pg-input text-2xl" placeholder="🏠👦😱" value={c.emojis ?? ""} onChange={(e) => setC({ emojis: e.target.value })} />
-          <input className="pg-input" placeholder={e.emojiAnswers} value={csv(s.answers)} onChange={(e) => setS({ answers: fromCsv(e.target.value) })} />
-          <input className="pg-input" placeholder={e.hint} value={c.hint ?? ""} onChange={(e) => setC({ hint: e.target.value })} />
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-[220px_1fr_1fr] gap-2">
+            <input className="pg-input text-2xl" placeholder="🏠👦😱" value={c.emojis ?? ""} onChange={(e) => setC({ emojis: e.target.value })} />
+            <input className="pg-input" placeholder={e.emojiAnswers} value={csv(s.answers)} onChange={(e) => setS({ answers: fromCsv(e.target.value) })} />
+            <input className="pg-input" placeholder={e.hint} value={c.hint ?? ""} onChange={(e) => setC({ hint: e.target.value })} />
+          </div>
+          {/* "Raktažodžiai": shuffled capitals from the first answer; press again for another order */}
+          <button type="button" className="self-start text-sm underline disabled:opacity-40" disabled={!s.answers?.[0]?.trim()}
+            title={e.scrambleHelp}
+            onClick={() => setC({ emojis: scrambleWord(s.answers?.[0] ?? ""), hint: c.hint || e.scrambleHint })}>
+            🔀 {e.scramble}
+          </button>
         </div>
       );
     case "draw":
