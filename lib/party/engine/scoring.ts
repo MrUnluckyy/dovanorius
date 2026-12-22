@@ -245,3 +245,28 @@ export function roundRanking(players: LeaderRow[], scores: { user_id: string; po
     .sort((a, b) => b.points - a.points || a.display_name.localeCompare(b.display_name, "lt"));
   return rows.map((r) => ({ ...r, rank: 1 + rows.filter((o) => o.points > r.points).length }));
 }
+
+/**
+ * "Raktažodžiai": a word as shuffled capital letters ("Kūčios" → "ČIOKŪS"). Each word
+ * of a phrase is shuffled on its own so the word lengths stay a clue ("Kalėdų Senelis"
+ * → "DŲLAKĖ LISENES"). Never returns the word itself when its letters allow another order.
+ */
+export function scrambleWord(text: string, random: () => number = Math.random): string {
+  const words = text.trim().toLocaleUpperCase("lt").split(/\s+/).filter(Boolean);
+  const shuffleOne = (w: string) => {
+    const chars = [...w];
+    if (new Set(chars).size < 2) return w;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const a = [...chars];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      const out = a.join("");
+      if (out !== w) return out;
+    }
+    return [...chars.slice(1), chars[0]].join("");
+  };
+  return words.map(shuffleOne).join(" ");
+}
+

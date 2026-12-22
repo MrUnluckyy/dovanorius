@@ -12,7 +12,7 @@ function expect<T>(actual: T) {
     },
   };
 }
-import { bluffDisplay, buildBluffOptions, normText, roundRanking, score, type ScoreInput } from "./scoring";
+import { bluffDisplay, buildBluffOptions, normText, roundRanking, score, scrambleWord, type ScoreInput } from "./scoring";
 import type { Submission } from "../types";
 
 let id = 0;
@@ -128,3 +128,21 @@ describe("roundRanking", () => {
     expect(r.map((x) => [x.display_name, x.points, x.rank])).toEqual([["Jonas", 1000, 1], ["Rūta", 1000, 1], ["Ona", 300, 3], ["Eglė", 0, 4]]);
   });
 });
+
+describe("scrambleWord", () => {
+  const sorted = (s: string) => [...s].sort().join("");
+  it("keeps every letter in capitals, shuffles each word on its own, never the word itself", () => {
+    for (let n = 0; n < 200; n++) {
+      const out = scrambleWord("Kalėdų Senelis");
+      const [a, b] = out.split(" ");
+      expect(sorted(a)).toBe(sorted("KALĖDŲ"));
+      expect(sorted(b)).toBe(sorted("SENELIS"));
+      expect(out === "KALĖDŲ SENELIS").toBe(false);
+    }
+  });
+  it("leaves a word with one repeated letter alone and trims spaces", () => {
+    expect(scrambleWord("  aaa ")).toBe("AAA");
+    expect(scrambleWord("ab", () => 0.99)).toBe("BA");
+  });
+});
+
