@@ -33,9 +33,17 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
     const onKey = (e: KeyboardEvent) => {
       // a held-down key would race through the questions
       if (!ev || e.repeat || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return; // browser shortcuts (reload, print, find)
       const key = e.key.toLowerCase(); // Caps Lock
+      // paused: any key goes on, as the pause screen says (F still means fullscreen)
+      if (ev.status === "paused" && key !== "f") {
+        if (["shift", "tab", "capslock", "escape"].includes(key)) return;
+        e.preventDefault();
+        resume(ev.id).catch((x) => console.error(x));
+        return;
+      }
       if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); void advance(ev.id, ev.version); }
-      if (key === "p") void (ev.status === "paused" ? resume(ev.id) : pause(ev.id));
+      if (key === "p") void pause(ev.id);
       if (key === "f") void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
       if (key === "h") setShowControls((x) => !x);
     };
@@ -62,7 +70,7 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
   }
   if (!ev) return <ThemeRoot><Loading /></ThemeRoot>;
   return (
-    <TvView live={live} d={d} url={joinUrl} tray={<SoundToggle d={d} />}
+    <TvView live={live} d={d} url={joinUrl} tray={<SoundToggle d={d} />} onResume={() => resume(ev.id)}
       onKick={showControls ? (userId, kicked) => kick(ev.id, userId, kicked) : undefined}
       controls={showControls && (
         <>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { sb } from "@/lib/party/supabase";
 import { useLiveEvent } from "@/lib/party/live";
+import { resume } from "@/lib/party/engine/host";
 import { errorText, usePartyT, type T } from "@/lib/party/i18n";
 import { skinOf } from "@/lib/party/theme";
 import { resizeImage } from "@/lib/party/image";
@@ -86,7 +87,7 @@ export function PlayClient(props: Props) {
     );
   }
   if (!session || !userId) return null;
-  return <Playing session={session} userId={userId} code={props.code} hostBar={hostBar} onKicked={() => setJoined(false)} />;
+  return <Playing session={session} userId={userId} code={props.code} hostBar={hostBar} isHost={props.isHost} onKicked={() => setJoined(false)} />;
 }
 
 function HostBar({ code, status, d }: { code: string; status?: string; d: T }) {
@@ -256,7 +257,7 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
   );
 }
 
-function Playing({ session, userId, code, hostBar, onKicked }: { session: SessionRow; userId: string; code: string; hostBar: React.ReactNode; onKicked: () => void }) {
+function Playing({ session, userId, code, hostBar, isHost, onKicked }: { session: SessionRow; userId: string; code: string; hostBar: React.ReactNode; isHost: boolean; onKicked: () => void }) {
   const live = useLiveEvent(session.id, "player", userId);
   const d = usePartyT();
   const ev = live.event;
@@ -269,5 +270,5 @@ function Playing({ session, userId, code, hostBar, onKicked }: { session: Sessio
     );
   }
   if (!ev) return <ThemeRoot theme={session.theme}><Loading /></ThemeRoot>;
-  return <PhoneView live={live} d={d} userId={userId} code={code} top={hostBar} />;
+  return <PhoneView live={live} d={d} userId={userId} code={code} top={hostBar} onResume={isHost ? () => resume(ev.id) : undefined} />;
 }

@@ -14,7 +14,7 @@ import { JoinForm } from "../_components/PlayClient";
 import { RoundEditor } from "../_components/RoundEditor";
 import { packRounds } from "@/lib/party/samples";
 
-export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; host?: boolean; players?: number }) {
+export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; host?: boolean; paused?: boolean; players?: number }) {
   const d = usePartyT();
   const lang = useLocale() === "en" ? "en" : "lt";
   const router = useRouter();
@@ -28,7 +28,9 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
   const base = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long, players: props.players }) : null), [skin, game, phase, lang, now, props.long, props.players]);
   // ?host=1: the TV as its owner sees it (kick buttons), kicking only in this tab
   const [kicked, setKicked] = useState<Set<string>>(new Set());
-  const live = useMemo(() => (base ? { ...base, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked]);
+  const [paused, setPaused] = useState(!!props.paused);
+  const onResume = props.host ? async () => setPaused(false) : undefined;
+  const live = useMemo(() => (base ? { ...base, event: paused && base.event ? { ...base.event, status: "paused" as const } : base.event, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked, paused]);
   const onKick = props.host ? async (id: string, k: boolean) => setKicked((cur) => { const n = new Set(cur); if (k) n.add(id); else n.delete(id); return n; }) : undefined;
 
   const set = (k: string, v: string) => {
@@ -56,8 +58,8 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
     </ThemeRoot>
   );
   const screen = view === "editor" ? editor : view === "tv"
-    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} />
-    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" />}</div>;
+    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} onResume={onResume} />
+    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" onResume={onResume} />}</div>;
   if (props.bare) return screen;
 
   return (

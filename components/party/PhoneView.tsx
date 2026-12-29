@@ -13,7 +13,7 @@ import { Garland, PauseScreen } from "@/components/party/Nineties";
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** One player's phone for any skin. Pure: everything comes from `live` (real or a preview mock). */
-export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; userId: string; code: string; top?: React.ReactNode }) {
+export function PhoneView({ live, d, userId, code, top, onResume }: { live: Live; d: T; userId: string; code: string; top?: React.ReactNode; onResume?: () => Promise<unknown> }) {
   const ev = live.event;
   if (!ev) return null;
   const skin = skinOf(ev.theme);
@@ -86,7 +86,7 @@ export function PhoneView({ live, d, userId, code, top }: { live: Live; d: T; us
         {showReactions && <ReactionBar live={live} me={userId} />}
       </div>
       {live.connection === "reconnecting" && <div className="fixed inset-x-0 top-0 z-50 bg-pg-bad py-1 text-center text-sm text-white">{d.connection}</div>}
-      {ev.status === "paused" && <PauseScreen d={d} nineties={skin.id === "nineties"} compact />}
+      {ev.status === "paused" && <PauseScreen d={d} nineties={skin.id === "nineties"} compact onResume={onResume} />}
     </ThemeRoot>
   );
 }

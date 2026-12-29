@@ -1429,6 +1429,8 @@
     "start": "Start the show",
     "pause": "Pause",
     "resume": "Resume",
+    "resumeAnyKey": "or press any key",
+    "pausedByHost": "The host paused the game. Back in a moment!",
     "plus15": "+15 s",
     "restart": "Replay item",
     "restartConfirm": "Tap again: this question's answers go",

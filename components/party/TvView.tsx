@@ -15,8 +15,8 @@ import { Assistant, DesktopExtras, Garland, PauseScreen, TvOverlay } from "@/com
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** The whole big screen for any skin. Pure: everything comes from `live` (real or a preview mock). */
-export function TvView({ live, d, url, controls, tray, onKick }: {
-  live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode;
+export function TvView({ live, d, url, controls, tray, onKick, onResume }: {
+  live: Live; d: T; url: string; controls?: React.ReactNode; tray?: React.ReactNode; onResume?: () => Promise<unknown>;
   /** host's TV only (never the preview or phones): remove / let back in a player from the lobby */
   onKick?: (userId: string, kicked: boolean) => Promise<unknown>;
 }) {
@@ -153,7 +153,7 @@ export function TvView({ live, d, url, controls, tray, onKick }: {
         {controls && <footer className="pg-tv-controls">{controls}</footer>}
       </div>
       <ReactionLayer live={live} />
-      {ev.status === "paused" && <PauseScreen d={d} nineties={nineties} />}
+      {ev.status === "paused" && <PauseScreen d={d} nineties={nineties} onResume={onResume} />}
       {live.connection === "reconnecting" && <div className="fixed inset-x-0 top-0 z-50 bg-pg-bad py-1 text-center text-white">{d.connection}</div>}
     </ThemeRoot>
   );

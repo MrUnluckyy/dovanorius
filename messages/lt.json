@@ -1429,6 +1429,8 @@
     "start": "Pradėti šou",
     "pause": "Pauzė",
     "resume": "Tęsti",
+    "resumeAnyKey": "arba spausk bet kurį klavišą",
+    "pausedByHost": "Vedėjas sustabdė žaidimą. Tuoj tęsime!",
     "plus15": "+15 s",
     "restart": "Kartoti klausimą",
     "restartConfirm": "Dar kartą: šio klausimo atsakymai dings",

@@ -1,6 +1,7 @@
 "use client";
 
-import type { T } from "@/lib/party/i18n";
+import { useState } from "react";
+import { errorText, type T } from "@/lib/party/i18n";
 
 /** Kalėdos '98 set pieces. Each renders for every skin but is only visible under data-skin="nineties" (party.css). */
 
@@ -54,24 +55,51 @@ export function DesktopExtras({ d }: { d: T }) {
   );
 }
 
-/** Pause: a blue screen in Kalėdos '98, a dimmed card elsewhere. */
-export function PauseScreen({ d, nineties, compact = false }: { d: T; nineties: boolean; compact?: boolean }) {
+/**
+ * Pause: a blue screen in Kalėdos '98, a dimmed card elsewhere. It covers the whole
+ * screen, host buttons included, so whoever may resume (`onResume`: the TV and the
+ * host's own phone) gets the button right here. Players are told who can.
+ */
+export function PauseScreen({ d, nineties, compact = false, onResume }: { d: T; nineties: boolean; compact?: boolean; onResume?: () => Promise<unknown> }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const action = onResume ? (
+    <div className="flex flex-col items-center gap-3">
+      <button type="button" autoFocus disabled={busy} className={`pg-btn ${compact ? "px-8 py-4 text-xl" : "px-12 py-5 text-3xl"}`}
+        onClick={async () => {
+          setBusy(true);
+          setErr("");
+          try { await onResume(); } catch (e) { console.error(e); setErr(errorText(d, e)); } finally { setBusy(false); }
+        }}>▶ {d.resume}</button>
+      {!compact && !nineties && <p className="text-lg text-pg-muted">{d.resumeAnyKey}</p>}
+      {err && <p role="alert" className="font-bold">{err}</p>}
+    </div>
+  ) : null;
   if (!nineties) {
     return (
-      <div className="pg-bsod p-6">
-        <div className="pg-card px-10 py-8"><div className="pg-title text-5xl">{d.paused}</div></div>
+      <div className="pg-bsod p-6" role="status">
+        <div className="pg-card flex flex-col items-center gap-6 px-10 py-8 text-center">
+          <div className="pg-title text-5xl">{d.paused}</div>
+          {action ?? <p className="text-lg">{d.pausedByHost}</p>}
+        </div>
       </div>
     );
   }
   const lines = d.bsodText.split("\n");
   return (
-    <div className="pg-bsod p-6" role="status">
+    <div className="pg-bsod flex-col gap-8 p-6" role="status">
       <div className="pg-bsod-body" style={compact ? { fontSize: "1.25rem" } : undefined}>
         <div className="text-center"><span className="pg-bsod-head">{d.bsodTitle}</span></div>
-        {lines.slice(0, -1).join("\n")}
-        {"\n"}
-        <span>{lines.at(-1)?.replace(/_$/, "")}</span><span data-blink>_</span>
+        {/* "press any key" is only true on the TV */}
+        {onResume && !compact ? (
+          <>
+            {lines.slice(0, -1).join("\n")}
+            {"\n"}
+            <span>{lines.at(-1)?.replace(/_$/, "")}</span><span data-blink>_</span>
+          </>
+        ) : [...lines.slice(0, 2), ...(onResume ? [] : ["", d.pausedByHost])].join("\n")}
       </div>
+      {action}
     </div>
   );
 }
