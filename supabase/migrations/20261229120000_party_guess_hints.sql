@@ -10,7 +10,6 @@ declare
   g text := public.party_norm(p_guess);
   a_raw text;
   a text;
-  tol int;
   d int;
   gw text;
   aw text;
@@ -21,10 +20,9 @@ begin
   for a_raw in select x from jsonb_array_elements_text(coalesce(p_answers, '[]'::jsonb)) x loop
     a := public.party_norm(a_raw);
     if char_length(a) < 3 then continue; end if;
-    tol := case when length(a) >= 10 then 2 when length(a) >= 5 then 1 else 0 end;
     d := extensions.levenshtein(left(g, 255), left(a, 255));
-    -- a couple of letters past what counts as right (about a quarter of the word)
-    if d <= greatest(tol + 2, length(a) / 4) then return 'close'; end if;
+    -- up to 40% of the letters off; more than that and short words all look alike (namas / elfas)
+    if d <= greatest(1, length(a) * 2 / 5) then return 'close'; end if;
     -- a piece of the answer ("sniego" for "sniego senis"), or the answer plus extra words
     if (char_length(g) >= 4 and position(g in a) > 0) or position(a in g) > 0 then
       partial := true;
