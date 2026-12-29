@@ -70,7 +70,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
       break;
     }
     case "draw": state.drawer_id = ids[2]; answers = [sub(ids[1], { text: "x" }, 6, { is_correct: true }), sub(ids[4], { text: "x" }, 9, { is_correct: true }), sub(ids[0], { text: "x" }, 13, { is_correct: true })]; break;
-    case "emoji": answers = [sub(ids[3], { text: "x" }, 4, { is_correct: true }), sub(ids[0], { text: "x" }, 7, { is_correct: true }), sub(ids[5], { text: "x" }, 11, { is_correct: true })]; break;
+    case "emoji": answers = [sub(ids[3], { text: "x" }, 4, { is_correct: true }), sub(ids[1], { text: "x" }, 7, { is_correct: true }), sub(ids[5], { text: "x" }, 11, { is_correct: true })]; break;
     case "race": answers = ids.map((u, i) => sub(u, { taps: cyc([80, 80, 64, 80, 51, 72, 39], i) }, 8 + cyc([3, 1, 0, 2, 0, 0, 0], i) + i * 0.1)); break;
     case "estimate": answers = ids.map((u, i) => sub(u, { value: Math.round(Number(secret.answer ?? 100) * cyc([0.7, 1.05, 1.6, 0.95, 2.2, 1.3, 0.4, 0.85, 1.15, 3], i)) }, 4 + i)); break;
     case "photo": {
