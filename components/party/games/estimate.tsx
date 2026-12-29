@@ -15,32 +15,44 @@ export function EstimatePhone({ live, d, me }: GameProps) {
   const [sent, setSent] = useState<number | undefined>();
   const [err, setErr] = useState("");
   if (!item || !ev) return null;
+  const mineVal = sent ?? prev ?? ev.state.reveal?.guesses?.find((g) => g.user_id === me)?.value;
   if (ev.phase === "reveal") {
     return (
       <div className="flex flex-col items-center gap-3">
         <div className="text-pg-muted">{d.truth}</div>
-        <div className="text-5xl font-bold">{fmt(Number(ev.state.reveal?.answer))} {item.content.unit}</div>
+        <div className="text-5xl font-bold tabular-nums">{fmt(Number(ev.state.reveal?.answer))} {item.content.unit}</div>
+        {mineVal !== undefined
+          ? <div className="text-lg text-pg-muted tabular-nums">{d.yourGuess}: <b>{fmt(mineVal)}</b> · {d.offBy} {fmt(Math.abs(mineVal - Number(ev.state.reveal?.answer)))}</div>
+          : <div className="text-lg text-pg-muted">{d.noAnswer}</div>}
         <MyPoints live={live} d={d} me={me} />
       </div>
     );
   }
   const done = sent ?? prev;
   if (done !== undefined) {
-    return <div className="flex flex-col items-center gap-3"><div className="text-5xl font-bold">{fmt(done)} {item.content.unit}</div><Waiting text={d.waitingOthers} /></div>;
+    return (
+      <div className="flex w-full flex-col items-center gap-3">
+        <p className="text-center text-pg-muted text-pretty">{item.content.question}</p>
+        <div className="pg-pop text-5xl font-bold tabular-nums">{fmt(done)} {item.content.unit}</div>
+        <Waiting text={d.waitingOthers} />
+      </div>
+    );
   }
   return (
     <form className="flex w-full flex-col gap-4" onSubmit={async (e) => {
       e.preventDefault();
       const n = Number(value.replace(/\s/g, "").replace(",", "."));
-      if (!Number.isFinite(n)) return;
+      if (!value.trim() || !Number.isFinite(n)) { setErr(d.notANumber); return; }
+      setErr("");
       setSent(n);
       try { await submit(item.id, "answer", { value: n }); } catch (x) { setSent(undefined); setErr(errorText(d, x)); }
     }}>
-      <p className="text-lg font-semibold leading-snug">{item.content.question}</p>
-      <label className="pg-label">{d.yourGuess}{item.content.unit ? ` (${item.content.unit})` : ""}</label>
-      <input className="pg-input text-center text-3xl" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+      <p className="text-lg font-semibold leading-snug text-pretty">{item.content.question}</p>
+      <label className="pg-label" htmlFor="pg-estimate">{d.yourGuess}{item.content.unit ? ` (${item.content.unit})` : ""}</label>
+      <input id="pg-estimate" className="pg-input text-center text-3xl tabular-nums" inputMode="decimal" enterKeyHint="send" autoComplete="off"
+        value={value} onChange={(e) => { setValue(e.target.value); setErr(""); }} autoFocus aria-invalid={!!err || undefined} aria-describedby="pg-estimate-err" />
+      <p id="pg-estimate-err" role="alert" className="pg-urgent min-h-[1.5rem] text-center">{err}</p>
       <button className="pg-btn" disabled={!value.trim()}>{d.submit}</button>
-      {err && <p className="text-pg-bad">{err}</p>}
     </form>
   );
 }

@@ -61,7 +61,7 @@ export function BluffPhone({ live, d, me }: GameProps) {
           );
         })}
         </div>
-        {msg && <p className="text-pg-bad">{msg}</p>}
+        {msg && <p className="pg-urgent">{msg}</p>}
       </div>
     );
   }

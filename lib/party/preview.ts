@@ -110,7 +110,8 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     roundBoard,
     answered: new Set(phase === "answer" || phase === "vote" ? current.slice(0, Math.max(1, current.length - 2)).map((s) => s.user_id) : []),
     solved: game === "emoji" || game === "draw" ? answers.filter((a) => a.is_correct).map((a) => a.user_id) : [],
-    mine: [],
+    // the previewed phone (u1) has two wrong tries in an emoji round, to show its guess list
+    mine: game === "emoji" ? [sub("u1", { text: lang === "lt" ? "Kalėdos" : "Christmas" }, 5, { is_correct: false }), sub("u1", { text: lang === "lt" ? "dovanos" : "presents" }, 8, { is_correct: false })] : [],
     online: new Set(ids.slice(0, 6)),
     connection: "live",
     send: () => {},

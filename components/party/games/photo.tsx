@@ -55,7 +55,7 @@ export function PhotoPhone({ live, d, me }: GameProps) {
               }
             }} />
         </label>
-        {err && <p className="text-pg-bad">{err}</p>}
+        {err && <p className="pg-urgent">{err}</p>}
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function PhotoPhone({ live, d, me }: GameProps) {
             </button>
           ))}
         </div>
-        {err && <p className="text-pg-bad">{err}</p>}
+        {err && <p className="pg-urgent">{err}</p>}
       </div>
     );
   }

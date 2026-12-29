@@ -3,9 +3,11 @@
 import { Fit } from "@/components/party/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/party/supabase";
-import { errorText } from "@/lib/party/i18n";
 import type { Live } from "@/lib/party/live";
-import { Chip, MyPoints, submit, usePlayerMap, type GameProps } from "./common";
+import type { T } from "@/lib/party/i18n";
+import { Chip, MyPoints, usePlayerMap, type GameProps } from "./common";
+import { GuessForm, GuessOutcome } from "./guess";
+import { SolvedNote } from "./emoji";
 
 type Stroke = { s: string; c: string; w: number; p: number[] }; // p = flat [x,y,x,y…] in 0..1
 const COLORS = ["#1b1b1b", "#e03b3b", "#2e9d5b", "#2f7dd1", "#e8a317", "#8a4fff", "#ffffff"];
@@ -30,13 +32,20 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, strokes: Ite
 }
 
 /** Live drawing surface. Drawer streams strokes over client broadcast; viewers render them. */
-function Board({ live, itemId, editable }: { live: Live; itemId: string; editable: boolean }) {
+function Board({ live, itemId, editable, d }: { live: Live; itemId: string; editable: boolean; d: T }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokes = useRef(new Map<string, Stroke>());
   const pending = useRef(new Map<string, number[]>());
   const current = useRef<Stroke | null>(null);
   const [color, setColor] = useState(COLORS[0]);
   const [width, setWidth] = useState(0.012);
+  const [count, setCount] = useState(0);
+  const [clearArmed, setClearArmed] = useState(false);
+  useEffect(() => {
+    if (!clearArmed) return;
+    const t = setTimeout(() => setClearArmed(false), 3000);
+    return () => clearTimeout(t);
+  }, [clearArmed]);
 
   const redraw = useCallback(() => {
     const cv = canvasRef.current;
@@ -95,6 +104,11 @@ function Board({ live, itemId, editable }: { live: Live; itemId: string; editabl
       }));
       live.send("draw_sync_req", { i: itemId });
     }
+    offs.push(live.on("undo", (m) => {
+      if (m.i !== itemId || editable) return;
+      strokes.current.delete(String(m.s));
+      redraw();
+    }));
     offs.push(live.on("clear", (m) => {
       if (m.i !== itemId || editable) return;
       strokes.current.clear();
@@ -119,6 +133,8 @@ function Board({ live, itemId, editable }: { live: Live; itemId: string; editabl
           current.current = st;
           strokes.current.set(st.s, st);
           pending.current.set(st.s, [...st.p]);
+          setCount(strokes.current.size);
+          setClearArmed(false);
           redraw();
         } : undefined}
         onPointerMove={editable ? (e) => {
@@ -133,20 +149,35 @@ function Board({ live, itemId, editable }: { live: Live; itemId: string; editabl
       />
       {editable && (
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {COLORS.map((c) => (
-            <button key={c} aria-label={c} onClick={() => setColor(c)} className={`h-10 w-10 rounded-full border-2 ${color === c ? "scale-110 border-pg-accent2" : "border-white/20"}`} style={{ background: c }} />
+          {COLORS.map((c, i) => (
+            <button key={c} type="button" aria-label={d.drawColors[i]} aria-pressed={color === c} onClick={() => setColor(c)}
+              className={`size-10 rounded-full border-2 ${color === c ? "scale-110 border-pg-accent2" : "border-white/20"}`} style={{ background: c }} />
           ))}
-          {[0.006, 0.012, 0.03].map((w) => (
-            <button key={w} onClick={() => setWidth(w)} className={`flex h-10 w-10 items-center justify-center rounded-full ${width === w ? "bg-pg-accent2/40" : "bg-white/10"}`}>
+          {[0.006, 0.012, 0.03].map((w, i) => (
+            <button key={w} type="button" aria-label={d.drawSizes[i]} aria-pressed={width === w} onClick={() => setWidth(w)}
+              className={`flex size-10 items-center justify-center rounded-full ${width === w ? "bg-pg-accent2/40" : "bg-white/10"}`}>
               <span className="rounded-full bg-pg-ink" style={{ width: w * 600, height: w * 600 }} />
             </button>
           ))}
-          <button className="pg-btn pg-btn-ghost py-2" onClick={() => {
+          <button type="button" className="pg-btn pg-btn-ghost py-2" aria-label={d.undo} title={d.undo} disabled={count === 0} onClick={() => {
+            const last = [...strokes.current.keys()].pop();
+            if (!last) return;
+            strokes.current.delete(last);
+            pending.current.delete(last);
+            setCount(strokes.current.size);
+            redraw();
+            live.send("undo", { i: itemId, s: last });
+          }}>↶</button>
+          <button type="button" className={`pg-btn py-2 ${clearArmed ? "" : "pg-btn-ghost"}`} aria-label={d.clear} disabled={count === 0} onClick={() => {
+            // a stray tap shouldn't wipe a whole drawing: the first tap asks
+            if (!clearArmed) { setClearArmed(true); return; }
+            setClearArmed(false);
             strokes.current.clear();
             pending.current.clear();
+            setCount(0);
             redraw();
             live.send("clear", { i: itemId });
-          }}>🧽</button>
+          }}>🧽{clearArmed ? ` ${d.clearConfirm}` : ""}</button>
         </div>
       )}
     </div>
@@ -158,9 +189,7 @@ export function DrawPhone({ live, d, me }: GameProps) {
   const ev = live.event;
   const byId = usePlayerMap(live.players);
   const [word, setWord] = useState<string | null>(null);
-  const [guess, setGuess] = useState("");
-  const [result, setResult] = useState<"" | "wrong" | "right">("");
-  const [err, setErr] = useState("");
+  const [right, setRight] = useState(false);
   const isDrawer = !!me && ev?.state.drawer_id === me;
   const solvedBefore = !!me && live.solved.includes(me);
 
@@ -174,6 +203,7 @@ export function DrawPhone({ live, d, me }: GameProps) {
     return (
       <div className="flex flex-col items-center gap-4">
         <Fit max={32} min={18} className="w-full text-center font-bold">{String(ev.state.reveal?.answer ?? "")}</Fit>
+        {!isDrawer && <GuessOutcome live={live} d={d} me={me} />}
         <MyPoints live={live} d={d} me={me} />
       </div>
     );
@@ -183,34 +213,18 @@ export function DrawPhone({ live, d, me }: GameProps) {
       <div className="flex w-full flex-col items-center gap-3">
         <div className="text-pg-muted">{d.yourDrawing}</div>
         <Fit max={34} min={18} className="w-full text-center font-bold">{word ?? "…"}</Fit>
-        <Board live={live} itemId={item.id} editable />
+        <Board live={live} itemId={item.id} editable d={d} />
       </div>
     );
   }
-  const solved = result === "right" || solvedBefore;
+  const solved = right || solvedBefore || live.mine.some((s) => s.is_correct);
   return (
     <div className="flex w-full flex-col gap-3">
       <div className="flex items-center justify-center gap-2 text-pg-muted"><Chip p={byId.get(ev.state.drawer_id ?? "")} size={28} /> {d.drawingNow}</div>
-      <Board live={live} itemId={item.id} editable={false} />
-      {solved ? (
-        <div className="pg-pop text-center text-2xl font-bold text-pg-good">{d.solvedIt}</div>
-      ) : (
-        <form className="flex gap-2" onSubmit={async (e) => {
-          e.preventDefault();
-          const g = guess.trim();
-          if (!g) return;
-          setGuess("");
-          try {
-            const r = await submit(item.id, "answer", { text: g });
-            setResult(r.is_correct ? "right" : "wrong");
-          } catch (x) { setResult(""); setErr(errorText(d, x)); }
-        }}>
-          <input className="pg-input" value={guess} placeholder={d.typeAnswer} onChange={(e) => { setGuess(e.target.value); setResult(""); }} maxLength={80} />
-          <button className="pg-btn shrink-0 whitespace-nowrap">{d.submit}</button>
-        </form>
-      )}
-      {result === "wrong" && <p className="text-center text-pg-bad">{d.tryAgain}</p>}
-      {err && <p className="text-center text-pg-bad">{err}</p>}
+      <Board live={live} itemId={item.id} editable={false} d={d} />
+      {solved
+        ? <SolvedNote live={live} d={d} me={me} />
+        : <GuessForm live={live} d={d} itemId={item.id} onSolved={() => setRight(true)} />}
     </div>
   );
 }
@@ -228,7 +242,7 @@ export function DrawTv({ live, d }: GameProps) {
         <div className="flex items-center gap-3 text-3xl"><Chip p={byId.get(ev.state.drawer_id ?? "")} size={56} /> <span className="text-pg-muted">{d.drawingNow}</span></div>
         {/* bounded by the screen height, so the TV never has to scroll or shrink the whole page */}
         <div className="mx-auto w-full" style={{ maxWidth: `calc((100dvh - 22rem) * ${ASPECT})` }}>
-          <Board live={live} itemId={item.id} editable={false} />
+          <Board live={live} itemId={item.id} editable={false} d={d} />
         </div>
       </div>
       <div className="flex flex-col gap-3">

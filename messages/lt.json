@@ -1496,7 +1496,14 @@
       "own_option": "Čia tavo paties melas!",
       "generic": "Kažkas nepavyko. Bandyk dar kartą.",
       "session_not_found": "Žaidimų vakaro su tokiu kodu nėra.",
-      "session_finished": "Šis žaidimų vakaras jau baigėsi."
+      "session_finished": "Šis žaidimų vakaras jau baigėsi.",
+      "too_many_attempts": "Per daug spėjimų šiam klausimui.",
+      "already_correct": "Jau atspėjai!",
+      "is_drawer": "Tu pieši – spėja kiti 🙂",
+      "not_current": "Šis klausimas jau baigėsi.",
+      "not_live": "Žaidimas dabar sustabdytas.",
+      "not_player": "Tu nebe žaidime – prisijunk iš naujo.",
+      "bad_payload": "Netinkamas atsakymas."
     },
     "games": {
       "quiz": {
@@ -1649,6 +1656,36 @@
     "vhsDate": "GRU. 24 1998",
     "iconComputer": "Mano kompiuteris",
     "iconBin": "Šiukšlinė",
-    "iconList": "KALEDU_SARASAS.TXT"
+    "iconList": "KALEDU_SARASAS.TXT",
+    "hintClose": "Labai arti! Patikrink raides",
+    "hintPartial": "Dalis teisinga – patikslink",
+    "alreadyTried": "Šitą jau bandei 🙂",
+    "yourGuesses": "Tavo spėjimai",
+    "youSolvedPlace": "Atspėjai {place}-as",
+    "waitingOthersGuess": "Kiti dar spėlioja…",
+    "notThisTime": "Šįkart neatspėjai",
+    "noGuess": "Nespėjai",
+    "noAnswer": "Neatsakei laiku",
+    "yourAnswer": "Tavo atsakymas",
+    "rightAnswer": "Teisingas atsakymas",
+    "offBy": "skirtumas",
+    "notANumber": "Įvesk skaičių, pvz. 1990",
+    "youVotedFor": "Tu balsavai už",
+    "undo": "Atšaukti",
+    "clearConfirm": "Tikrai?",
+    "drawColors": [
+      "Juoda",
+      "Raudona",
+      "Žalia",
+      "Mėlyna",
+      "Geltona",
+      "Violetinė",
+      "Balta (trintukas)"
+    ],
+    "drawSizes": [
+      "Plonas",
+      "Vidutinis",
+      "Storas"
+    ]
   }
 }

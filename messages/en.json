@@ -1496,7 +1496,14 @@
       "own_option": "That's your own fake!",
       "generic": "Something went wrong. Try again.",
       "session_not_found": "No game night with this code.",
-      "session_finished": "This game night has already finished."
+      "session_finished": "This game night has already finished.",
+      "too_many_attempts": "Too many guesses for this one.",
+      "already_correct": "You already got it!",
+      "is_drawer": "You're drawing – the others guess 🙂",
+      "not_current": "This question is already over.",
+      "not_live": "The game is paused right now.",
+      "not_player": "You're no longer in the game – join again.",
+      "bad_payload": "That answer can't be used."
     },
     "games": {
       "quiz": {
@@ -1649,6 +1656,36 @@
     "vhsDate": "DEC. 24 1998",
     "iconComputer": "My Computer",
     "iconBin": "Recycle Bin",
-    "iconList": "XMAS_LIST.TXT"
+    "iconList": "XMAS_LIST.TXT",
+    "hintClose": "So close! Check the spelling",
+    "hintPartial": "Part of it is right – keep going",
+    "alreadyTried": "You already tried that 🙂",
+    "yourGuesses": "Your guesses",
+    "youSolvedPlace": "You got it – #{place}",
+    "waitingOthersGuess": "Others are still guessing…",
+    "notThisTime": "Not this time",
+    "noGuess": "No guess",
+    "noAnswer": "No answer in time",
+    "yourAnswer": "Your answer",
+    "rightAnswer": "Right answer",
+    "offBy": "off by",
+    "notANumber": "Type a number, e.g. 1990",
+    "youVotedFor": "You voted for",
+    "undo": "Undo",
+    "clearConfirm": "Sure?",
+    "drawColors": [
+      "Black",
+      "Red",
+      "Green",
+      "Blue",
+      "Yellow",
+      "Purple",
+      "White (eraser)"
+    ],
+    "drawSizes": [
+      "Thin",
+      "Medium",
+      "Thick"
+    ]
   }
 }

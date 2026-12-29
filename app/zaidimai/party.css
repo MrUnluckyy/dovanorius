@@ -113,8 +113,15 @@
 .pg-rise { animation: pg-rise .45s ease both; }
 .pg-float-up { animation: pg-float-up 3.2s ease-out forwards; }
 
+/* a typed guess: wrong shakes once, close/partial nudge up; replays on every new guess (keyed) */
+@keyframes pg-shake { 0%, 100% { transform: none } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+.pg-guess-feedback { animation: pg-rise .18s ease-out both; }
+.pg-guess-feedback[data-kind="wrong"], .pg-guess-feedback[data-kind="error"] { animation: pg-shake .18s ease-out both; }
+.pg-tried { background: color-mix(in srgb, var(--pg-text) 10%, transparent); }
+.pg-tried[data-hint] { background: color-mix(in srgb, var(--pg-accent2) 22%, transparent); }
+
 @media (prefers-reduced-motion: reduce) {
-  .pg-pop, .pg-rise, .pg-float-up { animation: none !important; }
+  .pg-pop, .pg-rise, .pg-float-up, .pg-guess-feedback { animation: none !important; }
   .pg-progress-fill { transition: none; }
 }
 

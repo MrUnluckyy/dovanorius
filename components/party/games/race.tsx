@@ -5,7 +5,7 @@ import { msLeft } from "@/lib/party/clock";
 import { DEFAULT_RACE_TAPS } from "@/lib/party/engine/scoring";
 import { Avatar, Fit } from "@/components/party/ui";
 import { skinOf } from "@/lib/party/theme";
-import { MyPoints, activePlayers, submit, usePlayerMap, type GameProps } from "./common";
+import { MyPoints, Waiting, activePlayers, submit, usePlayerMap, type GameProps } from "./common";
 
 const SEND_EVERY_MS = 300;
 
@@ -44,10 +44,20 @@ export function RacePhone({ live, d, me }: GameProps) {
   }, [item, ev?.phase, ev?.phase_deadline]);
 
   if (!item || !ev) return null;
-  if (ev.phase === "reveal") return <MyPoints live={live} d={d} me={me} />;
+  if (ev.phase === "reveal") {
+    const place = me ? ev.state.reveal?.order?.indexOf(me) ?? -1 : -1;
+    const n = me ? ev.state.reveal?.counts?.[me] ?? tapsRef.current : 0;
+    return (
+      <div className="flex flex-col items-center gap-3">
+        {place >= 0 && <div className="pg-title text-5xl">{["🥇", "🥈", "🥉"][place] ?? `#${place + 1}`}</div>}
+        <div className="text-lg text-pg-muted tabular-nums">{n} / {target}</div>
+        <MyPoints live={live} d={d} me={me} />
+      </div>
+    );
+  }
   const already = live.mine.some((s) => s.phase === "answer");
   if (done || already) {
-    return <div className="pg-pop flex flex-col items-center gap-3"><Fit max={44} min={22} className="pg-title w-full text-center">{d.finished}</Fit></div>;
+    return <div className="pg-pop flex flex-col items-center gap-3"><Fit max={44} min={22} className="pg-title w-full text-center">{d.finished}</Fit><Waiting text={d.waitingOthers} /></div>;
   }
   return (
     <div className="flex w-full flex-col items-center gap-5">
