@@ -11,22 +11,26 @@ import { TvView } from "@/components/party/TvView";
 import { PhoneView } from "@/components/party/PhoneView";
 import { ThemeRoot } from "@/components/party/ui";
 import { JoinForm } from "../_components/PlayClient";
+import { RoundEditor } from "../_components/RoundEditor";
+import { packRounds } from "@/lib/party/samples";
 
-export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; host?: boolean; players?: number }) {
+export function PreviewClient(props: { skin?: string; game?: string; phase?: string; view?: string; bare: boolean; long?: boolean; host?: boolean; paused?: boolean; players?: number }) {
   const d = usePartyT();
   const lang = useLocale() === "en" ? "en" : "lt";
   const router = useRouter();
   const skin = (props.skin && props.skin in SKINS ? props.skin : "nineties") as SkinId;
   const game = (PREVIEW_GAMES.includes(props.game as GameKind) ? props.game : "quiz") as GameKind;
   const phase = (PREVIEW_PHASES.includes(props.phase as Phase) ? props.phase : "answer") as Phase;
-  const view = props.view === "phone" || props.view === "join" ? props.view : "tv";
+  const view = props.view === "phone" || props.view === "join" || props.view === "editor" ? props.view : "tv";
   // browser-only: the fake timer is relative to "now", which differs between server and client
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); }, []);
   const base = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long, players: props.players }) : null), [skin, game, phase, lang, now, props.long, props.players]);
   // ?host=1: the TV as its owner sees it (kick buttons), kicking only in this tab
   const [kicked, setKicked] = useState<Set<string>>(new Set());
-  const live = useMemo(() => (base ? { ...base, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked]);
+  const [paused, setPaused] = useState(!!props.paused);
+  const onResume = props.host ? async () => setPaused(false) : undefined;
+  const live = useMemo(() => (base ? { ...base, event: paused && base.event ? { ...base.event, status: "paused" as const } : base.event, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked, paused]);
   const onKick = props.host ? async (id: string, k: boolean) => setKicked((cur) => { const n = new Set(cur); if (k) n.add(id); else n.delete(id); return n; }) : undefined;
 
   const set = (k: string, v: string) => {
@@ -42,16 +46,27 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
         peek={{ id: ev.id, code: "KALED", title: ev.title, year: ev.year, theme: ev.theme, avatar_mode: "emoji", status: "lobby", taken: live.players.slice(1).map((p) => p.avatar) }} />
     </ThemeRoot>
   );
-  const screen = view === "tv"
-    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} />
-    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" />}</div>;
+  // the question editor with a sample round; saving only pretends
+  const sample = view === "editor" ? packRounds(lang, "nineties").find((r) => r.game === game) : undefined;
+  const editor = (
+    <ThemeRoot theme={{ skin: "noriuto" }}>
+      <div className="mx-auto max-w-5xl p-4">
+        <RoundEditor key={game} ev={{ ...ev, status: "draft" }} d={d} startOpen onDelete={() => {}} onSaved={async () => {}}
+          save={async (_r, _p, items) => items.map((it, i) => it.id ?? `new-${i}-${items.length}`)}
+          p={{ round: { id: "preview", session_id: ev.id, idx: 0, game, title: sample?.title ?? "", config: {} }, items: (sample?.items ?? []).slice(0, 2).map((it, i) => ({ id: `i${i}`, round_id: "preview", idx: i, content: it.content, secret: it.secret ?? {} })) }} />
+      </div>
+    </ThemeRoot>
+  );
+  const screen = view === "editor" ? editor : view === "tv"
+    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} onResume={onResume} />
+    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" onResume={onResume} />}</div>;
   if (props.bare) return screen;
 
   return (
     <div className="min-h-screen bg-neutral-200">
       <div className="sticky top-0 z-[60] flex flex-wrap items-center gap-2 bg-white px-4 py-2 text-sm shadow">
         <Select label="Skin" value={skin} options={SKIN_LIST.map((s) => [s.id, s.label[lang]])} onChange={(v) => set("skin", v)} />
-        <Select label="View" value={view} options={[["tv", "TV"], ["phone", "Phone"], ["join", "Join"]]} onChange={(v) => set("view", v)} />
+        <Select label="View" value={view} options={[["tv", "TV"], ["phone", "Phone"], ["join", "Join"], ["editor", "Editor"]]} onChange={(v) => set("view", v)} />
         <Select label="Game" value={game} options={PREVIEW_GAMES.map((g) => [g, d.games[g].name])} onChange={(v) => set("game", v)} />
         <Select label="Phase" value={phase} options={PREVIEW_PHASES.map((p) => [p, p])} onChange={(v) => set("phase", v)} />
       </div>
