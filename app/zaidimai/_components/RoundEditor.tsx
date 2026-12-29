@@ -144,7 +144,7 @@ export function RoundEditor({ ev, d, p, startOpen = false, onUp, onDown, onDelet
           {removed && (
             <p role="status" className="flex flex-wrap items-center gap-3 text-sm text-pg-muted">
               {e.itemRemoved}
-              <button type="button" className="min-h-11 font-bold text-pg-text underline" onClick={() => {
+              <button type="button" className="min-h-11 font-bold text-pg-ink underline" onClick={() => {
                 change((xs) => [...xs.slice(0, removed.at), removed.item, ...xs.slice(removed.at)]);
                 setRemoved(null);
               }}>{e.undoRemove}</button>
@@ -209,7 +209,7 @@ function AnswersField({ label, value, onChange, d, showFirst = false }: { label:
         {list.length > 0 && (
           <ul className="mb-1 flex flex-wrap gap-1.5">
             {list.map((a, i) => (
-              <li key={i} className="max-w-full truncate rounded-full bg-black/10 px-2.5 py-0.5 text-pg-text">{a}{showFirst && i === 0 && <span className="text-pg-muted"> · {d.editor.shownAnswer}</span>}</li>
+              <li key={i} className="max-w-full truncate rounded-full bg-black/10 px-2.5 py-0.5 text-pg-ink">{a}{showFirst && i === 0 && <span className="text-pg-muted"> · {d.editor.shownAnswer}</span>}</li>
             ))}
           </ul>
         )}
