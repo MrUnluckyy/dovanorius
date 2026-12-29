@@ -248,7 +248,7 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
       {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !userId && (
         <Turnstile ref={captcha} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} options={{ size: "invisible" }} />
       )}
-      {err && <p className="text-center text-pg-bad">{err}</p>}
+      {err && <p className="pg-urgent text-center">{err}</p>}
       {/* the form may be taller than the phone (character grid): the button stays pinned in view */}
       <button className="pg-btn pg-sticky-cta text-xl" disabled={busy || !name.trim()}>{d.letsGo}</button>
     </form>

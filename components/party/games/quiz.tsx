@@ -21,13 +21,25 @@ export function QuizPhone({ live, d, me }: GameProps) {
   const choice = picked ?? mineChoice ?? (revealed !== undefined ? Number(revealed) : undefined);
 
   if (ev.phase === "reveal") {
-    const right = choice === ev.state.reveal?.correct;
+    const correct = ev.state.reveal?.correct;
+    const right = choice === correct;
     return (
-      <div className="flex flex-col items-center gap-6">
-        <Fit max={44} min={22} className="pg-title w-full text-center">{right ? d.correct : d.wrong}</Fit>
-        {!right && ev.state.reveal?.correct !== undefined && (
-          <div className={`pg-answer pg-answer-${ev.state.reveal.correct} w-full text-lg`}>
-            <span className="pg-answer-mark">{marks[ev.state.reveal.correct]}</span>{options[ev.state.reveal.correct]}
+      <div className="flex w-full flex-col items-center gap-4">
+        <Fit max={44} min={22} className="pg-title w-full text-center">{right ? d.correct : choice === undefined ? d.noAnswer : d.wrong}</Fit>
+        {!right && choice !== undefined && (
+          <div className="flex w-full flex-col gap-1">
+            <span className="text-sm text-pg-muted">{d.yourAnswer}</span>
+            <div className={`pg-answer pg-answer-${choice} w-full text-base leading-snug opacity-60 line-through`}>
+              <span className="pg-answer-mark">{marks[choice]}</span>{options[choice]}
+            </div>
+          </div>
+        )}
+        {!right && correct !== undefined && (
+          <div className="flex w-full flex-col gap-1">
+            <span className="text-sm text-pg-muted">{d.rightAnswer}</span>
+            <div className={`pg-answer pg-answer-${correct} w-full text-lg leading-snug`}>
+              <span className="pg-answer-mark">{marks[correct]}</span>{options[correct]}
+            </div>
           </div>
         )}
         <MyPoints live={live} d={d} me={me} />
@@ -51,14 +63,16 @@ export function QuizPhone({ live, d, me }: GameProps) {
         {options.map((o, i) => (
           <button key={i} className={`pg-answer pg-answer-${i} min-h-14 text-left text-base leading-snug`}
             onClick={async () => {
+              if (picked !== undefined) return;
               setPicked(i);
+              if (navigator.vibrate) navigator.vibrate(15);
               try { await submit(item.id, "answer", { choice: i }); } catch (e) { setPicked(undefined); setErr(errorText(d, e)); }
             }}>
             <span className="pg-answer-mark">{marks[i]}</span>{o}
           </button>
         ))}
       </div>
-      {err && <p className="text-pg-bad">{err}</p>}
+      {err && <p className="pg-urgent">{err}</p>}
     </div>
   );
 }

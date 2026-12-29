@@ -13,19 +13,24 @@ export function MostLikelyPhone({ live, d, me }: GameProps) {
   const [err, setErr] = useState("");
   const byId = usePlayerMap(live.players);
   if (!item || !ev) return null;
-  const target = voted ?? already;
+  const target = voted ?? already ?? (me ? ev?.state.reveal?.picks?.[me] : undefined);
 
   if (ev.phase === "reveal") {
     return (
-      <div className="flex flex-col items-center gap-5">
-        <div className="flex gap-2">{(ev.state.reveal?.winners ?? []).map((w) => <Chip key={w} p={byId.get(w)} size={64} />)}</div>
+      <div className="flex w-full flex-col items-center gap-4">
+        <p className="text-center text-pg-muted text-pretty">{item.content.prompt}</p>
+        <div className="flex flex-wrap justify-center gap-3">{(ev.state.reveal?.winners ?? []).map((w) => <Chip key={w} p={byId.get(w)} size={64} />)}</div>
+        {target
+          ? <div className="flex items-center gap-2 text-pg-muted">{d.youVotedFor} <Chip p={byId.get(target)} size={28} /></div>
+          : <div className="text-pg-muted">{d.noAnswer}</div>}
         <MyPoints live={live} d={d} me={me} />
       </div>
     );
   }
   if (target) {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex w-full flex-col items-center gap-4">
+        <p className="text-center text-pg-muted text-pretty">{item.content.prompt}</p>
         <Chip p={byId.get(target)} size={88} />
         <Waiting text={d.waitingOthers} />
       </div>
@@ -40,7 +45,9 @@ export function MostLikelyPhone({ live, d, me }: GameProps) {
         {[...activePlayers(live.players)].sort((a, b) => Number(b.user_id === me) - Number(a.user_id === me)).map((p) => (
           <button key={p.user_id} className="pg-card flex min-w-0 flex-col items-center gap-1 p-2 active:scale-95"
             onClick={async () => {
+              if (voted) return;
               setVoted(p.user_id);
+              if (navigator.vibrate) navigator.vibrate(15);
               try { await submit(item.id, "answer", { user_id: p.user_id }); } catch (e) { setVoted(undefined); setErr(errorText(d, e)); }
             }}>
             <Avatar kind={p.avatar_kind} value={p.avatar} size={52} />
@@ -48,7 +55,7 @@ export function MostLikelyPhone({ live, d, me }: GameProps) {
           </button>
         ))}
       </div>
-      {err && <p className="text-pg-bad">{err}</p>}
+      {err && <p className="pg-urgent">{err}</p>}
     </div>
   );
 }

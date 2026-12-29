@@ -113,8 +113,15 @@
 .pg-rise { animation: pg-rise .45s ease both; }
 .pg-float-up { animation: pg-float-up 3.2s ease-out forwards; }
 
+/* a typed guess: wrong shakes once, close/partial nudge up; replays on every new guess (keyed) */
+@keyframes pg-shake { 0%, 100% { transform: none } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+.pg-guess-feedback { animation: pg-rise .18s ease-out both; }
+.pg-guess-feedback[data-kind="wrong"], .pg-guess-feedback[data-kind="error"] { animation: pg-shake .18s ease-out both; }
+.pg-tried { background: color-mix(in srgb, var(--pg-text) 10%, transparent); }
+.pg-tried[data-hint] { background: color-mix(in srgb, var(--pg-accent2) 22%, transparent); }
+
 @media (prefers-reduced-motion: reduce) {
-  .pg-pop, .pg-rise, .pg-float-up { animation: none !important; }
+  .pg-pop, .pg-rise, .pg-float-up, .pg-guess-feedback { animation: none !important; }
   .pg-progress-fill { transition: none; }
 }
 
@@ -249,6 +256,8 @@
 /* ── Skin: Ugly sweater ────────────────────────────────────────────────────── */
 /* Knit on red, Fair Isle bands top and bottom, everything a stitched patch. */
 
+/* green on the red knit is unreadable: outside the cream patches "good" text goes mint */
+.pg-stage[data-skin="sweater"] .text-pg-good:not(.pg-card *) { color: #a8ecc0; }
 .pg-stage[data-skin="sweater"] {
   /* on the knit: cream text; inside patches (cards, inputs) it flips to dark yarn */
   --pg-bg: #9e1b2c; --pg-panel: #f3ead8; --pg-text: #f3ead8; --pg-muted: rgb(243 234 216 / .8);
