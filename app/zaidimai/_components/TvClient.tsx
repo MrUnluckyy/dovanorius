@@ -31,11 +31,13 @@ export function TvClient({ sessionId, joinUrl }: { sessionId: string; joinUrl: s
   // keyboard: Space/→ next, P pause, F fullscreen, H hide controls
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!ev || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      // a held-down key would race through the questions
+      if (!ev || e.repeat || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      const key = e.key.toLowerCase(); // Caps Lock
       if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); void advance(ev.id, ev.version); }
-      if (e.key === "p") void (ev.status === "paused" ? resume(ev.id) : pause(ev.id));
-      if (e.key === "f") void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
-      if (e.key === "h") setShowControls((x) => !x);
+      if (key === "p") void (ev.status === "paused" ? resume(ev.id) : pause(ev.id));
+      if (key === "f") void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+      if (key === "h") setShowControls((x) => !x);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

@@ -97,8 +97,8 @@ export async function loadProgram(sessionId: string): Promise<ProgramRound[]> {
   }));
 }
 
-export async function addRound(sessionId: string, game: GameKind, title: string, idx: number) {
-  check(await sb().from("party_rounds").insert({ session_id: sessionId, idx, game, title, config: {} }));
+export async function addRound(sessionId: string, game: GameKind, title: string, idx: number): Promise<string> {
+  return (check(await sb().from("party_rounds").insert({ session_id: sessionId, idx, game, title, config: {} }).select("id").single()) as { id: string }).id;
 }
 
 export async function deleteRound(sessionId: string, roundId: string) {
@@ -121,8 +121,8 @@ export async function setRoundDisabled(round: Round, disabled: boolean) {
   check(await sb().from("party_rounds").update({ config }).eq("id", round.id));
 }
 
-/** Save a round's title/config and replace its item list (items keep ids where possible). */
-export async function saveRound(round: Round, patch: { title: string; config: RoundConfig }, items: EditableItem[]) {
+/** Save a round's title/config and replace its item list (items keep ids where possible). Returns the items' ids, in order. */
+export async function saveRound(round: Round, patch: { title: string; config: RoundConfig }, items: EditableItem[]): Promise<string[]> {
   check(await sb().from("party_rounds").update(patch).eq("id", round.id));
   const existing = check(await sb().from("party_items").select("id").eq("round_id", round.id)) as { id: string }[];
   const keep = new Set(items.map((i) => i.id).filter(Boolean) as string[]);
@@ -132,6 +132,7 @@ export async function saveRound(round: Round, patch: { title: string; config: Ro
   for (const [i, it] of items.entries()) {
     if (it.id) check(await sb().from("party_items").update({ idx: 10000 + i }).eq("id", it.id));
   }
+  const ids: string[] = [];
   for (const [i, it] of items.entries()) {
     let id = it.id;
     if (id) {
@@ -140,7 +141,9 @@ export async function saveRound(round: Round, patch: { title: string; config: Ro
       id = (check(await sb().from("party_items").insert({ round_id: round.id, idx: i, content: it.content }).select("id").single()) as { id: string }).id;
     }
     check(await sb().from("party_item_secrets").upsert({ item_id: id, secret: it.secret }));
+    ids.push(id);
   }
+  return ids;
 }
 
 export async function uploadAsset(sessionId: string, file: File): Promise<string> {

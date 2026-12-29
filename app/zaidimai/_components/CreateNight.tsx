@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { createSession, listHostedSessions } from "@/lib/party/admin";
-import { usePartyT } from "@/lib/party/i18n";
+import { errorText, usePartyT } from "@/lib/party/i18n";
 import type { SessionRow } from "@/lib/party/types";
 import { SKIN_LIST, type SkinId } from "@/lib/party/theme";
 import { PACKS, type PackId } from "@/lib/party/samples";
@@ -43,7 +43,8 @@ export function CreateNight({ defaultTitle }: { defaultTitle: string }) {
         });
         router.push(`/zaidimai/${s.code}/redaguoti`);
       } catch (x) {
-        setErr((x as Error).message);
+        console.error(x);
+        setErr(errorText(d, x));
         setBusy(false);
       }
     }}>
@@ -85,7 +86,7 @@ export function CreateNight({ defaultTitle }: { defaultTitle: string }) {
         <label className="flex items-center gap-2"><input type="radio" className="radio radio-sm" checked={source === "empty"} onChange={() => setSource("empty")} /> {d.emptyProgram}</label>
       </div>
       {err && <p className="text-[14px] text-red-600">{err}</p>}
-      <button className="nr-btn nr-btn-primary self-start" disabled={busy}>{d.createNight}</button>
+      <button className="nr-btn nr-btn-primary self-start" disabled={busy}>{busy ? d.creatingNight : d.createNight}</button>
     </form>
   );
 }

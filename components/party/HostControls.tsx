@@ -12,13 +12,16 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
   const ev = live.event;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // play again wipes the scores: first tap arms, second tap (within 4 s) does it
-  const [armed, setArmed] = useState(false);
+  // play again wipes the scores, repeat wipes this question's answers: the first tap
+  // arms, a second one (within 4 s) does it
+  const [armed, setArmed] = useState<"again" | "restart" | null>(null);
   useEffect(() => {
     if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 4000);
+    const t = setTimeout(() => setArmed(null), 4000);
     return () => clearTimeout(t);
   }, [armed]);
+  const version = ev?.version;
+  useEffect(() => { setArmed(null); }, [version]);
   if (!ev) return null;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -39,11 +42,12 @@ export function HostControls({ live, d, compact = false }: { live: Live; d: T; c
       {timed && ev.status === "live" && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => addTime(ev.id, 15))}>⏱ {d.plus15}</button>}
       {ev.status === "finished" && (
         <button className={`${cls} ${compact ? "col-span-2 py-6 text-2xl" : ""}`} disabled={busy}
-          onClick={() => armed ? run(() => playAgain(ev.id)).then(() => setArmed(false)) : setArmed(true)}>
-          {armed ? `⚠️ ${d.playAgainConfirm}` : `↺ ${d.playAgain}`}
+          onClick={() => armed === "again" ? run(() => playAgain(ev.id)).then(() => setArmed(null)) : setArmed("again")}>
+          {armed === "again" ? `⚠️ ${d.playAgainConfirm}` : `↺ ${d.playAgain}`}
         </button>
       )}
-      {(timed || ev.phase === "reveal") && <button className={`${cls} pg-btn-ghost`} disabled={busy} onClick={() => run(() => restartItem(ev.id))}>↺ {d.restart}</button>}
+      {(timed || ev.phase === "reveal") && <button className={`${cls} ${armed === "restart" ? "" : "pg-btn-ghost"}`} disabled={busy}
+        onClick={() => armed === "restart" ? run(() => restartItem(ev.id)).then(() => setArmed(null)) : setArmed("restart")}>{armed === "restart" ? `⚠️ ${d.restartConfirm}` : `↺ ${d.restart}`}</button>}
       {err && <span role="alert" className={`text-sm font-bold text-red-500 ${compact ? "col-span-2" : ""}`}>{err}</span>}
     </div>
   );

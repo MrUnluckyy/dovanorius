@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { usePartyT } from "@/lib/party/i18n";
+import { errorText, usePartyT } from "@/lib/party/i18n";
 import { loginRedirect } from "@/utils/auth/account";
 import type { SessionRow } from "@/lib/party/types";
 import { playAgain } from "@/lib/party/engine/host";
@@ -15,6 +15,8 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
   const d = usePartyT();
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const fail = (e: unknown) => { console.error(e); setErr(errorText(d, e)); };
   return (
     <div className="mx-auto flex max-w-[720px] flex-col gap-6 px-4 py-8">
       <header>
@@ -32,7 +34,6 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
 
       {account ? (
         <>
-          <CreateNight defaultTitle={defaultTitle} />
           {mine.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="nr-h3">{d.myGames}</h2>
@@ -45,13 +46,15 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
                   <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/redaguoti`}>✏️ {d.editProgram}</Link>
                   <a className="nr-btn nr-btn-primary nr-btn-sm" href={`/zaidimai/${s.code}/tv`} target="_blank" rel="noreferrer">📺 TV</a>
                   {s.status === "finished" && <Link className="nr-btn nr-btn-outline nr-btn-sm" href={`/zaidimai/${s.code}/rezultatai`}>🏆</Link>}
-                  {s.status === "finished" && <PlayAgainButton id={s.id} label={d.playAgain} confirmLabel={d.playAgainConfirm} />}
-                  <DuplicateNightButton source={s} label={d.duplicateNight} copyTitle={d.duplicateTitle} />
-                  <DeleteNightButton id={s.id} label={d.deleteNight} confirmLabel={d.deleteNightConfirm} />
+                  {s.status === "finished" && <PlayAgainButton id={s.id} label={d.playAgain} confirmLabel={d.playAgainConfirm} onError={fail} />}
+                  <DuplicateNightButton source={s} label={d.duplicateNight} copyTitle={d.duplicateTitle} onError={fail} />
+                  <DeleteNightButton id={s.id} label={d.deleteNight} confirmLabel={d.deleteNightConfirm} onError={fail} />
                 </div>
               ))}
+              {err && <p role="alert" className="text-[14px] text-red-600">{err}</p>}
             </section>
           )}
+          <CreateNight defaultTitle={defaultTitle} />
         </>
       ) : (
         <div className="nr-card p-5">
@@ -64,7 +67,7 @@ export function PartyHub({ account, mine, defaultTitle }: { account: boolean; mi
 }
 
 /** Reset a finished night to the lobby (scores wiped). Two taps, like on the TV. */
-function PlayAgainButton({ id, label, confirmLabel }: { id: string; label: string; confirmLabel: string }) {
+function PlayAgainButton({ id, label, confirmLabel, onError }: { id: string; label: string; confirmLabel: string; onError: (e: unknown) => void }) {
   const router = useRouter();
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -74,7 +77,7 @@ function PlayAgainButton({ id, label, confirmLabel }: { id: string; label: strin
       onClick={async () => {
         if (!armed) return setArmed(true);
         setBusy(true);
-        try { await playAgain(id); router.refresh(); } catch (e) { console.error(e); } finally { setBusy(false); setArmed(false); }
+        try { await playAgain(id); router.refresh(); } catch (e) { onError(e); } finally { setBusy(false); setArmed(false); }
       }}>
       ↺ {armed ? confirmLabel : label}
     </button>
@@ -82,7 +85,7 @@ function PlayAgainButton({ id, label, confirmLabel }: { id: string; label: strin
 }
 
 /** Delete a night for good. Two taps, the second one says what it costs. */
-function DeleteNightButton({ id, label, confirmLabel }: { id: string; label: string; confirmLabel: string }) {
+function DeleteNightButton({ id, label, confirmLabel, onError }: { id: string; label: string; confirmLabel: string; onError: (e: unknown) => void }) {
   const router = useRouter();
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,7 +95,7 @@ function DeleteNightButton({ id, label, confirmLabel }: { id: string; label: str
       onClick={async () => {
         if (!armed) return setArmed(true);
         setBusy(true);
-        try { await deleteSession(id); router.refresh(); } catch (e) { console.error(e); setBusy(false); setArmed(false); }
+        try { await deleteSession(id); router.refresh(); } catch (e) { onError(e); setBusy(false); setArmed(false); }
       }}>
       🗑️ {armed ? confirmLabel : label}
     </button>
@@ -103,7 +106,7 @@ function DeleteNightButton({ id, label, confirmLabel }: { id: string; label: str
  * Copy a night: same look, rounds, questions and answers (turned-off rounds stay off),
  * new code, fresh draft with no players. Opens the copy's editor to rename it.
  */
-function DuplicateNightButton({ source, label, copyTitle }: { source: SessionRow; label: string; copyTitle: string }) {
+function DuplicateNightButton({ source, label, copyTitle, onError }: { source: SessionRow; label: string; copyTitle: string; onError: (e: unknown) => void }) {
   const router = useRouter();
   const lang = useLocale() === "en" ? "en" : "lt";
   const [busy, setBusy] = useState(false);
@@ -115,7 +118,7 @@ function DuplicateNightButton({ source, label, copyTitle }: { source: SessionRow
           const title = copyTitle.replace("{title}", source.theme.title || source.title);
           const copy = await createSession({ title, lang, skin: source.theme.skin ?? "noriuto", copyFrom: source.id });
           router.push(`/zaidimai/${copy.code}/redaguoti`);
-        } catch (e) { console.error(e); setBusy(false); }
+        } catch (e) { onError(e); setBusy(false); }
       }}>
       📄 {busy ? "…" : label}
     </button>
