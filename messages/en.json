@@ -1431,6 +1431,19 @@
     "resume": "Resume",
     "plus15": "+15 s",
     "restart": "Replay item",
+    "restartConfirm": "Tap again: this question's answers go",
+    "kickConfirm": "Remove {name} from the game?",
+    "remoteDraft": "The game isn't open yet. Open the TV screen so players can join.",
+    "creatingNight": "Creating…",
+    "phases": {
+      "lobby": "Lobby",
+      "intro": "Round intro",
+      "answer": "Answering",
+      "vote": "Voting",
+      "reveal": "Answer",
+      "scores": "Round results",
+      "podium": "The end"
+    },
     "playAgain": "Play again",
     "duplicateNight": "Duplicate",
     "duplicateTitle": "{title} (copy)",
@@ -1677,19 +1690,6 @@
     "vhsDate": "DEC. 24 1998",
     "iconComputer": "My Computer",
     "iconBin": "Recycle Bin",
-    "iconList": "XMAS_LIST.TXT",
-    "restartConfirm": "Tap again: this question's answers go",
-    "kickConfirm": "Remove {name} from the game?",
-    "remoteDraft": "The game isn't open yet. Open the TV screen so players can join.",
-    "creatingNight": "Creating…",
-    "phases": {
-      "lobby": "Lobby",
-      "intro": "Round intro",
-      "answer": "Answering",
-      "vote": "Voting",
-      "reveal": "Answer",
-      "scores": "Round results",
-      "podium": "The end"
-    }
+    "iconList": "XMAS_LIST.TXT"
   }
 }

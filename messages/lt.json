@@ -1431,6 +1431,19 @@
     "resume": "Tęsti",
     "plus15": "+15 s",
     "restart": "Kartoti klausimą",
+    "restartConfirm": "Dar kartą: šio klausimo atsakymai dings",
+    "kickConfirm": "Išmesti žaidėją {name}?",
+    "remoteDraft": "Žaidimas dar neatidarytas. Atidaryk TV ekraną ir žaidėjai galės prisijungti.",
+    "creatingNight": "Kuriama…",
+    "phases": {
+      "lobby": "Laukiamasis",
+      "intro": "Raundo pradžia",
+      "answer": "Atsakinėja",
+      "vote": "Balsuoja",
+      "reveal": "Atsakymas",
+      "scores": "Raundo rezultatai",
+      "podium": "Pabaiga"
+    },
     "playAgain": "Žaisti dar kartą",
     "duplicateNight": "Kopijuoti",
     "duplicateTitle": "{title} (kopija)",
@@ -1677,19 +1690,6 @@
     "vhsDate": "GRU. 24 1998",
     "iconComputer": "Mano kompiuteris",
     "iconBin": "Šiukšlinė",
-    "iconList": "KALEDU_SARASAS.TXT",
-    "restartConfirm": "Dar kartą: šio klausimo atsakymai dings",
-    "kickConfirm": "Išmesti žaidėją {name}?",
-    "remoteDraft": "Žaidimas dar neatidarytas. Atidaryk TV ekraną ir žaidėjai galės prisijungti.",
-    "creatingNight": "Kuriama…",
-    "phases": {
-      "lobby": "Laukiamasis",
-      "intro": "Raundo pradžia",
-      "answer": "Atsakinėja",
-      "vote": "Balsuoja",
-      "reveal": "Atsakymas",
-      "scores": "Raundo rezultatai",
-      "podium": "Pabaiga"
-    }
+    "iconList": "KALEDU_SARASAS.TXT"
   }
 }
