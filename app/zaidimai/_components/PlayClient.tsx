@@ -5,13 +5,13 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { sb } from "@/lib/party/supabase";
-import { useLiveEvent } from "@/lib/party/live";
+import { useLiveEvent, type Live } from "@/lib/party/live";
 import { resume } from "@/lib/party/engine/host";
 import { errorText, usePartyT, type T } from "@/lib/party/i18n";
 import { skinOf } from "@/lib/party/theme";
 import { resizeImage } from "@/lib/party/image";
 import type { PartyPeek } from "@/lib/party/server";
-import type { AvatarKind, SessionRow } from "@/lib/party/types";
+import type { AvatarKind, PartyPlayer, SessionRow } from "@/lib/party/types";
 import { Avatar, Centered, Fit, Loading, ThemeRoot, Window } from "@/components/party/ui";
 import { PhoneView } from "@/components/party/PhoneView";
 import { CHARACTERS, Character, characterOf } from "@/components/party/characters";
@@ -87,7 +87,7 @@ export function PlayClient(props: Props) {
     );
   }
   if (!session || !userId) return null;
-  return <Playing session={session} userId={userId} code={props.code} hostBar={hostBar} isHost={props.isHost} onKicked={() => setJoined(false)} />;
+  return <Playing session={session} userId={userId} code={props.code} me={props.me} hostBar={hostBar} isHost={props.isHost} onKicked={() => setJoined(false)} />;
 }
 
 function HostBar({ code, status, d }: { code: string; status?: string; d: T }) {
@@ -120,6 +120,13 @@ async function ensureSession(captcha: React.RefObject<TurnstileInstance | null>)
   return anon.user.id;
 }
 
+type Joining = { code: string; name: string; kind: AvatarKind; avatar: string };
+/** Joins, or for someone already in, changes their name and avatar: the database keeps one row per player. */
+async function joinParty({ code, name, kind, avatar }: Joining) {
+  const { error } = await sb().rpc("party_join", { p_code: code, p_name: name, p_avatar_kind: kind, p_avatar: avatar });
+  if (error) throw error;
+}
+
 function randomFree(taken: string[]) {
   const free = CHARACTERS.filter((c) => !taken.includes(c.id));
   const pool = free.length ? free : CHARACTERS;
@@ -127,20 +134,22 @@ function randomFree(taken: string[]) {
 }
 
 /** Exported for the design preview (/zaidimai/perziura?view=join), which passes `preview` so nothing is fetched. */
-export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false }: {
+export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false, current, onCancel, save = joinParty }: {
   code: string; peek: PartyPeek | null; me: Props["me"]; userId: string | null; d: T; onJoined: (uid: string) => void; preview?: boolean;
+  /** already in: the form starts from what they have now and saves changes instead of joining */
+  current?: PartyPlayer; onCancel?: () => void; save?: typeof joinParty;
 }) {
   const mode = peek?.avatar_mode ?? "either";
   const canPhoto = mode !== "emoji";
   const canChar = mode !== "photo";
   const lang = useLocale() === "en" ? "en" : "lt";
   const captcha = useRef<TurnstileInstance>(null);
-  const [name, setName] = useState(me.name);
-  const [photo, setPhoto] = useState<string | null>(canPhoto ? me.avatarUrl : null);
-  const [kind, setKind] = useState<AvatarKind>(mode === "photo" || (canPhoto && me.avatarUrl) ? "photo" : "character");
+  const [name, setName] = useState(current?.display_name ?? me.name);
+  const [photo, setPhoto] = useState<string | null>(!canPhoto ? null : current?.avatar_kind === "photo" ? current.avatar : me.avatarUrl);
+  const [kind, setKind] = useState<AvatarKind>(mode === "photo" || (canPhoto && (current ? current.avatar_kind === "photo" : me.avatarUrl)) ? "photo" : "character");
   // characters other players hold: from the server render, then refreshed while this screen is open
   const [taken, setTaken] = useState<string[]>(peek?.taken ?? []);
-  const [char, setChar] = useState(() => randomFree(peek?.taken ?? []));
+  const [char, setChar] = useState(() => (current?.avatar_kind === "character" ? current.avatar : randomFree(peek?.taken ?? [])));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const avatarValue = kind === "photo" ? photo : char;
@@ -195,8 +204,7 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
       setErr("");
       try {
         const uid = await ensureSession(captcha);
-        const { error } = await sb().rpc("party_join", { p_code: code, p_name: name, p_avatar_kind: kind, p_avatar: avatarValue });
-        if (error) throw error;
+        await save({ code, name, kind, avatar: avatarValue });
         onJoined(uid);
       } catch (x) {
         setErr(errorText(d, x));
@@ -204,10 +212,21 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
         if (String((x as { message?: string })?.message).includes("avatar_taken")) void refreshTaken();
       }
     }}>
+      {/* on top: under the character grid nobody would find it */}
+      {onCancel && <button type="button" className="-mb-4 min-h-11 self-start pr-4 font-semibold underline underline-offset-4" onClick={onCancel}>← {d.cancelEdit}</button>}
       <div className="text-center">
-        <div className="text-sm uppercase tracking-[0.3em] text-pg-muted">{peek.year}</div>
-        <Fit as="h1" max={48} min={24} maxHeight={130} className="pg-title w-full text-center">{peek.theme.title || peek.title}</Fit>
-        <p className="mt-2 text-pg-muted">{d.joinTitle}</p>
+        {current ? (
+          <>
+            <Fit as="h1" max={32} min={20} maxHeight={90} className="pg-title w-full text-center">{d.editMe}</Fit>
+            <p className="mt-2 text-pretty text-pg-muted">{d.editMeHint}</p>
+          </>
+        ) : (
+          <>
+            <div className="text-sm uppercase tracking-[0.3em] text-pg-muted">{peek.year}</div>
+            <Fit as="h1" max={48} min={24} maxHeight={130} className="pg-title w-full text-center">{peek.theme.title || peek.title}</Fit>
+            <p className="mt-2 text-pg-muted">{d.joinTitle}</p>
+          </>
+        )}
       </div>
       {/* name first: on a phone it and the pinned button are both on the first screen */}
       <div>
@@ -222,7 +241,8 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
         {canPhoto && (
           <label className={`pg-btn pg-btn-ghost ${busy ? "opacity-50" : ""}`}>
             📷 {busy ? d.uploading : photo ? d.retakePhoto : d.takePhoto}
-            <input type="file" accept="image/*" capture="user" className="hidden" disabled={busy}
+            {/* no `capture`: it skipped the phone's own choice and allowed only a new selfie, never a picture from the gallery */}
+            <input type="file" accept="image/*" className="sr-only" disabled={busy}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
           </label>
         )}
@@ -249,15 +269,15 @@ export function JoinForm({ code, peek, me, userId, d, onJoined, preview = false 
       {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !userId && (
         <Turnstile ref={captcha} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} options={{ size: "invisible" }} />
       )}
-      {err && <p className="pg-urgent text-center">{err}</p>}
+      {err && <p role="alert" className="pg-urgent text-center">{err}</p>}
       {/* the form may be taller than the phone (character grid): the button stays pinned in view */}
-      <button className="pg-btn pg-sticky-cta text-xl" disabled={busy || !name.trim()}>{d.letsGo}</button>
+      <button className="pg-btn pg-sticky-cta text-xl" disabled={busy || !name.trim()}>{current ? d.saveMe : d.letsGo}</button>
     </form>
     </Window></div>
   );
 }
 
-function Playing({ session, userId, code, hostBar, isHost, onKicked }: { session: SessionRow; userId: string; code: string; hostBar: React.ReactNode; isHost: boolean; onKicked: () => void }) {
+function Playing({ session, userId, code, me: profile, hostBar, isHost, onKicked }: { session: SessionRow; userId: string; code: string; me: Props["me"]; hostBar: React.ReactNode; isHost: boolean; onKicked: () => void }) {
   const live = useLiveEvent(session.id, "player", userId);
   const d = usePartyT();
   const ev = live.event;
@@ -270,5 +290,32 @@ function Playing({ session, userId, code, hostBar, isHost, onKicked }: { session
     );
   }
   if (!ev) return <ThemeRoot theme={session.theme}><Loading /></ThemeRoot>;
-  return <PhoneView live={live} d={d} userId={userId} code={code} top={hostBar} onResume={isHost ? () => resume(ev.id) : undefined} />;
+  return <PlayerScreen live={live} d={d} userId={userId} code={code} me={profile} top={hostBar} onResume={isHost ? () => resume(ev.id) : undefined} />;
+}
+
+/**
+ * The player's phone, plus the way back to their name and picture while everyone is
+ * still gathering. It closes by itself when the game starts, so nobody misses a round.
+ * Exported for the design preview, which passes a fake `save`.
+ */
+export function PlayerScreen({ live, d, userId, code, me: profile, top, onResume, preview, save }: {
+  live: Live; d: T; userId: string; code: string; me: Props["me"]; top?: React.ReactNode; onResume?: () => Promise<unknown>; preview?: boolean; save?: typeof joinParty;
+}) {
+  const [editing, setEditing] = useState(false);
+  const ev = live.event;
+  if (!ev) return null;
+  const mine = live.players.find((p) => p.user_id === userId);
+  const canEdit = ev.phase === "lobby" && ev.status === "lobby" && !!mine;
+  if (!editing || !canEdit) {
+    return <PhoneView live={live} d={d} userId={userId} code={code} top={top} onResume={onResume} onEditMe={canEdit ? () => setEditing(true) : undefined} />;
+  }
+  const taken = live.players.filter((p) => p.user_id !== userId && !p.kicked && p.avatar_kind === "character").map((p) => p.avatar);
+  return (
+    <ThemeRoot theme={ev.theme}>
+      {top}
+      <JoinForm code={code} me={profile} userId={userId} d={d} preview={preview} save={save} current={mine} onCancel={() => setEditing(false)}
+        peek={{ id: ev.id, code, title: ev.title, year: ev.year, theme: ev.theme, avatar_mode: ev.settings.avatar_mode ?? "either", status: ev.status, taken }}
+        onJoined={() => { setEditing(false); void live.refetch(); }} />
+    </ThemeRoot>
+  );
 }

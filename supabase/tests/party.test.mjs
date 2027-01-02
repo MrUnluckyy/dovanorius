@@ -321,3 +321,15 @@ test("characters: one per game night, shown as taken before joining, freed when 
   assert.deepEqual(await taken(4), ["owl"]);
   assert.equal((await pick(4, "fox")).r.ok, true, "a kicked player's character is free again");
 });
+
+test("a player can change their name and picture after joining", async () => {
+  const db = await freshDb();
+  const { s } = await setup(db);
+  const put = (n, kind, value, name) => one(db, n, `select party_join($1, $2, $3, $4) as r`, [s.code, name, kind, value]);
+  await put(1, "character", "fox", "Ona");
+  await put(1, "photo", `avatars/${uid(1)}.1.jpg`, "Onutė");
+  const rows = (await db.query(`select display_name, avatar_kind, avatar from party_players where session_id = $1`, [s.id])).rows;
+  assert.deepEqual(rows, [{ display_name: "Onutė", avatar_kind: "photo", avatar: `avatars/${uid(1)}.1.jpg` }], "same player, not a second one");
+  assert.equal((await put(2, "character", "fox", "Jonas")).r.ok, true, "the character they left is free");
+  assert.match(await err(put(1, "character", "fox", "Onutė")), /avatar_taken/);
+});
