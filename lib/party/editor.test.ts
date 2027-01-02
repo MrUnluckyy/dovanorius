@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { answersText, itemProblem, parseAnswers } from "./editor";
+import { answersText, dropLastOption, itemProblem, itemSummary, parseAnswers, programCounts, programProblems } from "./editor";
 
 /** Type into the field one key at a time, the way the editor wires it up. */
 function type(text: string) {
@@ -39,5 +39,27 @@ describe("itemProblem", () => {
     assert.equal(itemProblem("estimate", { content: { question: "?" }, secret: { answer: 0 } }), null);
     assert.equal(itemProblem("song", { content: { youtube: "x", options: ["a", "b"] }, secret: { correct: 0 } }), null);
     assert.equal(itemProblem("race", { content: {}, secret: {} }), null);
+  });
+});
+
+describe("program overview", () => {
+  const quiz = (correct?: number) => ({ content: { question: "Sostinė?", options: ["Vilnius", "Kaunas"] }, secret: { correct } });
+  it("counts only rounds that are played", () => {
+    const rounds = [{ game: "quiz" as const, config: { seconds: 18 }, items: [1, 2] }, { game: "quiz" as const, config: { disabled: true }, items: [1] }];
+    assert.deepEqual(programCounts(rounds), { rounds: 1, questions: 2, minutes: 2 }); // 30 + 2 × (18 + 12) = 90 s
+    assert.deepEqual(programCounts([]), { rounds: 0, questions: 0, minutes: 0 });
+  });
+  it("counts unfinished questions and empty rounds", () => {
+    assert.equal(programProblems([{ game: "quiz", items: [quiz(0), quiz()] }, { game: "draw", items: [] }]), 2);
+    assert.equal(programProblems([{ game: "draw", config: { disabled: true }, items: [] }]), 0);
+  });
+  it("sums a question up in one line", () => {
+    assert.deepEqual(itemSummary("quiz", quiz(1)), { text: "Sostinė?", answer: "Kaunas" });
+    assert.deepEqual(itemSummary("quiz", quiz()), { text: "Sostinė?", answer: "" });
+    assert.deepEqual(itemSummary("estimate", { content: { question: "?", unit: "km" }, secret: { answer: 0 } }), { text: "?", answer: "0 km" });
+  });
+  it("never marks another answer right when the right one is removed", () => {
+    assert.equal(dropLastOption(quiz(1)).secret.correct, undefined);
+    assert.equal(dropLastOption(quiz(0)).secret.correct, 0);
   });
 });
