@@ -164,9 +164,9 @@
    things appear in steps, like a 486 drawing them. */
 
 .pg-stage[data-skin="nineties"] {
-  /* "Kalėdos '98": a Windows 95 Plus!-style Christmas desktop theme, warm and loud */
-  --pg-bg: #0d5845; --pg-panel: #d6cdb9; --pg-text: #1d120c; --pg-muted: #4a3a2c;
-  --pg-accent: #a3182f; --pg-accent2: #a3182f; --pg-good: #16753f; --pg-bad: #c4122c; --pg-focus: #000;
+  /* a Windows 95 Plus!-style desktop theme: teal, navy and neon */
+  --pg-bg: #0b6a72; --pg-panel: #d6cdb9; --pg-text: #1d120c; --pg-muted: #4a3a2c;
+  --pg-accent: #1c2f8f; --pg-accent2: #1c2f8f; --pg-good: #16753f; --pg-bad: #c4122c; --pg-focus: #000;
   --pg-display: var(--font-bungee), Impact, sans-serif;
   --pg-body: Verdana, Tahoma, "Segoe UI", sans-serif;
   --pg-num: var(--font-vt323), "Courier New", monospace;
@@ -177,9 +177,9 @@
   --w95-face: #d6cdb9; --w95-hi: #fffaf0; --w95-lo: #8c806b; --w95-dk: #1d120c;
   --w95-raised: inset -1px -1px var(--w95-dk), inset 1px 1px var(--w95-hi), inset -2px -2px var(--w95-lo), inset 2px 2px #ece5d6;
   --w95-sunken: inset -1px -1px var(--w95-hi), inset 1px 1px var(--w95-dk), inset -2px -2px #ece5d6, inset 2px 2px var(--w95-lo);
-  background-color: #0d5845;
-  /* wallpaper tile: Memphis squiggles + triangles in Christmas-neon, pixel snowflakes, a pixel tree */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M18 40 q12 -16 24 0 t24 0 t24 0' stroke='%23ff3ea5'/%3E%3Cpath d='M150 190 q10 -14 20 0 t20 0' stroke='%23ffd23f'/%3E%3C/g%3E%3Cpolygon points='170,30 192,70 148,70' fill='none' stroke='%2335d6ff' stroke-width='5' stroke-linejoin='round'/%3E%3Cg fill='%23ffd23f'%3E%3Ccircle cx='60' cy='160' r='4'/%3E%3Ccircle cx='76' cy='160' r='4'/%3E%3Ccircle cx='92' cy='160' r='4'/%3E%3C/g%3E%3Crect x='118' y='108' width='34' height='10' fill='%23e0263f' transform='rotate(-30 135 113)'/%3E%3Cg fill='%23fffaf0'%3E%3Cpath d='M204 112h4v12h-4zM200 116h12v4h-12zM28 214h4v12h-4zM24 218h12v4H24z'/%3E%3C/g%3E%3Cg fill='%2328c26b'%3E%3Cpath d='M86 76h4v4h-4zM82 80h12v4H82zM78 84h20v4H78zM82 88h12v4H82zM78 92h20v4H78zM74 96h28v4H74z'/%3E%3C/g%3E%3Cpath d='M86 100h4v6h-4z' fill='%238c4a1d'/%3E%3Cpath d='M86 72h4v4h-4z' fill='%23ffd23f'/%3E%3C/svg%3E");
+  background-color: #0b6a72;
+  /* wallpaper tile: Memphis squiggles + triangles in neon, small plus signs */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M18 40 q12 -16 24 0 t24 0 t24 0' stroke='%23ff3ea5'/%3E%3Cpath d='M150 190 q10 -14 20 0 t20 0' stroke='%23ffd23f'/%3E%3C/g%3E%3Cpolygon points='170,30 192,70 148,70' fill='none' stroke='%2335d6ff' stroke-width='5' stroke-linejoin='round'/%3E%3Cg fill='%23ffd23f'%3E%3Ccircle cx='60' cy='160' r='4'/%3E%3Ccircle cx='76' cy='160' r='4'/%3E%3Ccircle cx='92' cy='160' r='4'/%3E%3C/g%3E%3Crect x='118' y='108' width='34' height='10' fill='%23e0263f' transform='rotate(-30 135 113)'/%3E%3Cg fill='%23fffaf0'%3E%3Cpath d='M204 112h4v12h-4zM200 116h12v4h-12zM28 214h4v12h-4zM24 218h12v4H24z'/%3E%3C/g%3E%3Crect x='74' y='78' width='24' height='24' fill='none' stroke='%2328c26b' stroke-width='5'/%3E%3C/svg%3E");
   background-size: 240px 240px;
 }
 [data-skin="nineties"] .pg-pop, [data-skin="nineties"] .pg-rise { animation-timing-function: steps(3, end); }
@@ -204,7 +204,7 @@
 [data-skin="nineties"] .pg-input { background: #fff; border-radius: 0; box-shadow: var(--w95-sunken); border: 0; font-family: var(--pg-body); }
 [data-skin="nineties"] .pg-label { color: #000; }
 [data-skin="nineties"] .pg-progress { height: 26px; background: #fff; box-shadow: var(--w95-sunken); padding: 4px; }
-[data-skin="nineties"] .pg-progress-fill { inset: 4px auto 4px 4px; background: repeating-linear-gradient(90deg, #a3182f 0 16px, transparent 16px 20px); transition: width .2s steps(2, end); }
+[data-skin="nineties"] .pg-progress-fill { inset: 4px auto 4px 4px; background: repeating-linear-gradient(90deg, #1c2f8f 0 16px, transparent 16px 20px); transition: width .2s steps(2, end); }
 [data-skin="nineties"] .pg-progress[data-urgent] .pg-progress-fill { background: repeating-linear-gradient(90deg, #e0263f 0 16px, transparent 16px 20px); animation: pg-blink .5s steps(2) infinite; }
 [data-skin="nineties"] .pg-num { letter-spacing: .02em; font-size-adjust: 0.62; }
 [data-skin="nineties"] .pg-answer { border-radius: 0; padding: 1rem 1.2rem; border: 3px solid #000; box-shadow: 6px 6px 0 #000; font-family: var(--pg-body); }
@@ -218,7 +218,7 @@
 [data-skin="nineties"] .pg-window { background: var(--w95-face); box-shadow: var(--w95-raised), 10px 10px 0 rgb(0 0 0 / .35); padding: 4px; }
 [data-skin="nineties"] .pg-window-title {
   display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem .35rem .7rem;
-  background: linear-gradient(90deg, #7d0f22, #c4382c 55%, #e8a33d); color: #fffaf0; font-family: var(--pg-body); font-weight: 700;
+  background: linear-gradient(90deg, #101c66, #1f49b5 55%, #2f8fd0); color: #fffaf0; font-family: var(--pg-body); font-weight: 700;
 }
 [data-skin="nineties"] .pg-window-title .pg-window-buttons { margin-left: auto; display: flex; gap: 3px; }
 [data-skin="nineties"] .pg-window-title .pg-window-buttons span {
@@ -245,10 +245,10 @@
 [data-skin="nineties"] .pg-tv[data-desktop] .pg-tv-main { padding-left: calc(var(--pg-icon-cols) * 8.5rem + 2.5rem); }
 [data-skin="nineties"] .pg-icon .pg-avatar { box-shadow: none; background: transparent; }
 [data-skin="nineties"] .pg-icon-label { color: #fff; font-family: var(--pg-body); font-size: 1rem; padding: 0 .25rem; text-shadow: 1px 1px 0 #000; }
-[data-skin="nineties"] .pg-icon[data-new] .pg-icon-label { background: #a3182f; outline: 1px dotted #fff; text-shadow: none; }
+[data-skin="nineties"] .pg-icon[data-new] .pg-icon-label { background: #1c2f8f; outline: 1px dotted #fff; text-shadow: none; }
 
 /* phone: the whole screen is one window */
-[data-skin="nineties"] .pg-phone { padding: 2.4rem .6rem .6rem; }
+[data-skin="nineties"] .pg-phone { padding: .6rem; }
 [data-skin="nineties"] .pg-phone .pg-window { flex: 1; display: flex; flex-direction: column; }
 [data-skin="nineties"] .pg-phone .pg-window-body { flex: 1; justify-content: center; padding: 1.1rem 1rem 1.25rem; }
 [data-skin="nineties"] .pg-phone-bar { color: #fff; text-shadow: 1px 1px 0 #000; font-weight: 700; }
@@ -366,18 +366,7 @@ body:has(.pg-stage) .nr-snow { display: none; }
 @media (prefers-reduced-motion: reduce) { .pg-eq[data-on] span { animation: none; height: 60%; } }
 
 
-/* ── Kalėdos '98 extras ──────────────────────────────────────────────────── */
-/* fairy lights strung across the top (TV + phone) */
-.pg-garland { display: none; }
-[data-skin="nineties"] .pg-garland {
-  display: flex; justify-content: space-around; position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 34px; pointer-events: none;
-  background: radial-gradient(ellipse 52% 30px at 50% -10px, transparent 92%, #0a2f24 93%, #0a2f24 97%, transparent 98%) 0 0 / 120px 34px repeat-x;
-}
-[data-skin="nineties"] .pg-garland span {
-  width: 12px; height: 16px; margin-top: 14px; border-radius: 3px 3px 6px 6px;
-  background: var(--c); box-shadow: 0 0 12px 2px var(--c);
-  animation: pg-blink 1.6s steps(2, jump-none) infinite;
-}
+/* ── 90s extras ──────────────────────────────────────────────────── */
 /* CRT scanlines + warm vignette, only on the TV */
 .pg-crt { display: none; }
 [data-skin="nineties"] .pg-crt {
@@ -500,12 +489,13 @@ body:has(.pg-stage) .nr-snow { display: none; }
 [data-skin="noriuto"] .pg-ambient span:nth-child(3n) { background: var(--pg-a2); opacity: .45; }
 [data-skin="noriuto"] .pg-ambient span:nth-child(4n) { background: transparent; box-shadow: inset 0 0 0 3px var(--pg-a0); }
 
-/* Kalėdos '98: chunky pixel snow, drawn in steps like an old screensaver */
+/* 90s: chunky pixel confetti, drawn in steps like an old screensaver */
 [data-skin="nineties"] .pg-ambient span {
-  width: 6px; height: 6px; background: #fffaf0; opacity: .8; animation-timing-function: steps(90, end);
-  box-shadow: 6px 0 #fffaf0, -6px 0 #fffaf0, 0 6px #fffaf0, 0 -6px #fffaf0;
+  width: 14px; height: 14px; background: #ffd23f; opacity: .8; animation-timing-function: steps(90, end);
   scale: var(--s);
 }
+[data-skin="nineties"] .pg-ambient span:nth-child(3n) { background: #ff3ea5; }
+[data-skin="nineties"] .pg-ambient span:nth-child(3n+1) { background: #35d6ff; }
 
 /* Ugly sweater: cream knit snowflakes floating down */
 [data-skin="sweater"] .pg-ambient span {

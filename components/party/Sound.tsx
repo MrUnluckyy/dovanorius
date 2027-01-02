@@ -4,7 +4,8 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Live } from "@/lib/party/live";
 import type { T } from "@/lib/party/i18n";
 import { msLeft } from "@/lib/party/clock";
-import { onSoundChange, play, resumeIfEnabled, setSound, soundState, type SoundState } from "@/lib/party/sound";
+import { skinOf } from "@/lib/party/theme";
+import { onSoundChange, play, resumeIfEnabled, setFestiveMusic, setSound, soundState, type SoundState } from "@/lib/party/sound";
 
 export function useSoundState(): SoundState {
   return useSyncExternalStore(onSoundChange, soundState, () => "off");
@@ -30,6 +31,9 @@ export function SoundToggle({ d }: { d: T }) {
 export function useTvSound(live: Live) {
   const ev = live.event;
   const prev = useRef<{ phase?: string; players: number; item?: string }>({ players: -1 });
+
+  const festive = !!skinOf(ev?.theme).festive;
+  useEffect(() => { setFestiveMusic(festive); }, [festive]);
 
   // browsers need a gesture before audio: the host's first key/click resumes it
   useEffect(() => {

@@ -2,8 +2,9 @@
 
 /**
  * Game-night sound, synthesised with Web Audio: no files, nothing to license.
- * - music: a soft music-box loop of public-domain carols (Jingle Bells, 1857;
- *   Deck the Halls, traditional), very quiet, ducked under song clips;
+ * - music: a soft music-box loop of public-domain tunes, very quiet, ducked under
+ *   song clips. Ode to Joy (Beethoven) and When the Saints (traditional); the
+ *   Christmas theme plays carols (Jingle Bells, 1857; Deck the Halls, traditional);
  * - sfx: short cues for joins, rounds, ticks, reveals and the podium.
  * Browsers only allow audio after a user gesture, so the TV turns it on from a
  * button (remembered per device).
@@ -24,7 +25,19 @@ const DECK: Note[] = [
   [67, 1.5], [65, 0.5], [64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [60, 1],
   [62, 0.5], [64, 0.5], [65, 0.5], [62, 0.5], [64, 1.5], [62, 0.5], [60, 1], [59, 1], [60, 2],
 ];
-const SONGS = [JINGLE, DECK];
+const ODE: Note[] = [
+  [64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2],
+  [64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [62, 1.5], [60, 0.5], [60, 2],
+];
+const SAINTS: Note[] = [
+  [60, 1], [64, 1], [65, 1], [67, 5], [60, 1], [64, 1], [65, 1], [67, 5],
+  [60, 1], [64, 1], [65, 1], [67, 2], [64, 2], [60, 2], [64, 2], [62, 5],
+  [64, 1], [64, 1], [62, 1], [60, 3], [60, 1], [64, 2], [67, 1], [67, 1], [65, 4],
+  [64, 1], [65, 1], [67, 2], [64, 2], [60, 2], [62, 2], [60, 4],
+];
+const CAROLS = [JINGLE, DECK];
+const TUNES = [ODE, SAINTS];
+let songs = TUNES;
 const BEAT = 0.36; // seconds: slow and cosy
 
 const KEY = "pg-sound";
@@ -35,7 +48,7 @@ let master: GainNode, music: GainNode, sfx: GainNode;
 /**
  * Each play-through of the music gets its own bus. Stopping fades and
  * disconnects that bus, which silences every note already scheduled on it,
- * so toggling sound never stacks a second carol on top of the first.
+ * so toggling sound never stacks a second tune on top of the first.
  */
 let bus: GainNode | null = null;
 let musicTimer: ReturnType<typeof setTimeout> | null = null;
@@ -94,7 +107,7 @@ export function duckMusic(on: boolean) {
   music.gain.linearRampToValueAtTime(on ? 0 : MUSIC_VOL, now + 0.6);
 }
 
-/** Plays the carols in turn, scheduling a little ahead at a time. Idempotent. */
+/** Plays the tunes in turn, scheduling a little ahead at a time. Idempotent. */
 function startMusic() {
   if (bus || !ctx) return;
   const c = ctx;
@@ -108,8 +121,8 @@ function startMusic() {
     // while the tab is hidden or the context is suspended, time stands still: don't pile up notes
     if (t < c.currentTime) t = c.currentTime + 0.05;
     while (t < c.currentTime + LOOKAHEAD) {
-      const tune = SONGS[song % SONGS.length];
-      if (note >= tune.length) { song++; note = 0; t += 3; continue; } // a breath between carols
+      const tune = songs[song % songs.length];
+      if (note >= tune.length) { song++; note = 0; t += 3; continue; } // a breath between tunes
       const [n, b] = tune[note++];
       musicBox(myBus, hz(n + 12), t, b * BEAT);
       t += b * BEAT;
@@ -117,6 +130,14 @@ function startMusic() {
     musicTimer = setTimeout(pump, 250);
   };
   pump();
+}
+
+/** Carols for the Christmas theme, neutral tunes for the rest. Restarts the music only when that changes. */
+export function setFestiveMusic(on: boolean) {
+  const next = on ? CAROLS : TUNES;
+  if (next === songs) return;
+  songs = next;
+  if (bus) { stopMusic(); startMusic(); }
 }
 
 function stopMusic() {

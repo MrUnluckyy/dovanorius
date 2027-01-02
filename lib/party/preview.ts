@@ -59,8 +59,8 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     case "bluff": {
       // typed the way people type (capitals, a full stop): options must still all look alike
       const fakes = lang === "lt"
-        ? ["Kojines", "SLIDES", "pyragus.", "Batus", "raktus", "Eglutes", "pirštines", "Kepures!", "rogutes", "Žvakes", "Lempas"]
-        : ["Socks", "SKIS", "cakes.", "Shoes", "keys", "Trees", "gloves", "Hats!", "sleds", "Candles", "Lamps"];
+        ? ["Kojines", "SLIDES", "pyragus.", "Batus", "raktus", "Kaktusus", "pirštines", "Kepures!", "rogutes", "Žvakes", "Lempas"]
+        : ["Socks", "SKIS", "cakes.", "Shoes", "keys", "Plants", "gloves", "Hats!", "sleds", "Candles", "Lamps"];
       answers = ids.slice(0, Math.max(3, ids.length - 1)).map((u, i) => sub(u, { text: cyc(fakes, i) }, 4 + i));
       let seed = 7;
       const built = buildBluffOptions(answers, String(secret.answer ?? ""), () => ((seed = (seed * 9301 + 49297) % 233280) / 233280));
@@ -86,9 +86,10 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
   }
 
   const lobbyish = phase === "lobby";
+  const title = SKINS[skin].festive ? (lang === "lt" ? "Kalėdų vakarėlis" : "Christmas party") : lang === "lt" ? "Draugų vakaras" : "Friends' night";
   const event: SessionRow = {
-    id: "preview", code: "KALED", owner_id: "u0", title: lang === "lt" ? "Kalėdų vakarėlis" : "Christmas party", year: 2026,
-    theme: { skin, title: lang === "lt" ? "Kalėdos '98" : "Christmas '98", subtitle: lang === "lt" ? "Prisijunk telefonu ir žaidžiam" : "Join on your phone and let's play" },
+    id: "preview", code: "NORIU", owner_id: "u0", title, year: 2026,
+    theme: { skin, title, subtitle: lang === "lt" ? "Prisijunk telefonu ir žaidžiam" : "Join on your phone and let's play" },
     settings: { avatar_mode: "either" },
     status: phase === "podium" ? "finished" : lobbyish ? "lobby" : "live",
     round_idx: lobbyish ? -1 : round.idx, item_idx: phase === "answer" || phase === "vote" || phase === "reveal" ? 0 : -1, phase,
@@ -111,7 +112,7 @@ export function mockLive(opts: { skin: SkinId; game: GameKind; phase: Phase; lan
     answered: new Set(phase === "answer" || phase === "vote" ? current.slice(0, Math.max(1, current.length - 2)).map((s) => s.user_id) : []),
     solved: game === "emoji" || game === "draw" ? answers.filter((a) => a.is_correct).map((a) => a.user_id) : [],
     // the previewed phone (u1) has two wrong tries in an emoji round, to show its guess list
-    mine: game === "emoji" ? [sub("u1", { text: lang === "lt" ? "Kalėdos" : "Christmas" }, 5, { is_correct: false }), sub("u1", { text: lang === "lt" ? "dovanos" : "presents" }, 8, { is_correct: false })] : [],
+    mine: game === "emoji" ? [sub("u1", { text: lang === "lt" ? "Avataras" : "Avatar" }, 5, { is_correct: false }), sub("u1", { text: lang === "lt" ? "Ledynmetis" : "Ice Age" }, 8, { is_correct: false })] : [],
     online: new Set(ids.slice(0, 6)),
     connection: "live",
     send: () => {},

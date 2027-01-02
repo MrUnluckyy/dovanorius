@@ -5,7 +5,7 @@ import Link from "next/link";
 import { sb } from "@/lib/party/supabase";
 import { usePartyT } from "@/lib/party/i18n";
 import type { GameKind, LeaderRow, SessionRow } from "@/lib/party/types";
-import { Avatar, Centered, ThemeRoot } from "@/components/party/ui";
+import { Avatar, Loading, ThemeRoot } from "@/components/party/ui";
 import { GAMES } from "@/components/party/games";
 
 type RoundPts = { round_idx: number; title: string; game: GameKind; user_id: string; points: number };
@@ -25,7 +25,7 @@ export function ResultsClient({ session }: { session: SessionRow }) {
       setRounds(((r ?? []) as RoundPts[]).map((x) => ({ ...x, points: Number(x.points) })));
     })();
   }, [session.id]);
-  if (!board) return <ThemeRoot theme={session.theme}><Centered>🎄</Centered></ThemeRoot>;
+  if (!board) return <ThemeRoot theme={session.theme}><Loading /></ThemeRoot>;
   const list = [...new Map(rounds.map((r) => [r.round_idx, r])).values()].sort((a, b) => a.round_idx - b.round_idx);
   const cell = (uid: string, idx: number) => rounds.find((r) => r.user_id === uid && r.round_idx === idx)?.points ?? 0;
   return (

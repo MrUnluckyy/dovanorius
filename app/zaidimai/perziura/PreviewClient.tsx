@@ -42,8 +42,8 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
   const ev = live.event!;
   const join = (
     <ThemeRoot theme={ev.theme}>
-      <JoinForm preview code="KALED" d={d} userId={null} me={{ name: "Ona", avatarUrl: null }} onJoined={() => {}}
-        peek={{ id: ev.id, code: "KALED", title: ev.title, year: ev.year, theme: ev.theme, avatar_mode: "emoji", status: "lobby", taken: live.players.slice(1).map((p) => p.avatar) }} />
+      <JoinForm preview code="NORIU" d={d} userId={null} me={{ name: "Ona", avatarUrl: null }} onJoined={() => {}}
+        peek={{ id: ev.id, code: "NORIU", title: ev.title, year: ev.year, theme: ev.theme, avatar_mode: "emoji", status: "lobby", taken: live.players.slice(1).map((p) => p.avatar) }} />
     </ThemeRoot>
   );
   // the question editor with a sample round; saving only pretends
@@ -58,8 +58,8 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
     </ThemeRoot>
   );
   const screen = view === "editor" ? editor : view === "tv"
-    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/KALED" onKick={onKick} onResume={onResume} />
-    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="KALED" onResume={onResume} />}</div>;
+    ? <TvView live={live} d={d} url="https://noriuto.lt/zaidimai/NORIU" onKick={onKick} onResume={onResume} />
+    : <div className={props.bare ? "" : "mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-black"}>{view === "join" ? join : <PhoneView live={live} d={d} userId="u1" code="NORIU" onResume={onResume} />}</div>;
   if (props.bare) return screen;
 
   return (

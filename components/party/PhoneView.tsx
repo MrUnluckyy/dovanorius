@@ -9,7 +9,7 @@ import { Avatar, Countdown, ThemeRoot, Window, Fit, ScaleToFit } from "@/compone
 import { ReactionBar } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
 import { itemKey } from "@/components/party/games/common";
-import { Garland, PauseScreen } from "@/components/party/Nineties";
+import { PauseScreen } from "@/components/party/Nineties";
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** One player's phone for any skin. Pure: everything comes from `live` (real or a preview mock). */
@@ -60,7 +60,7 @@ export function PhoneView({ live, d, userId, code, top, onResume }: { live: Live
         <div className="font-bold opacity-80">{ev.phase === "podium" ? d.finalResults : d.roundResults}</div>
         <div className="pg-title pg-pop text-[7rem]">{myRow ? `#${myRow.rank}` : "…"}</div>
         <div className="text-2xl font-bold"><CountUp value={myRow?.points ?? 0} className="text-5xl" /> {d.points}</div>
-        {ev.phase === "podium" && <Fit as="p" max={36} min={20} className="pg-title mt-4 w-full text-center">{d.thanks}</Fit>}
+        {ev.phase === "podium" && <Fit as="p" max={36} min={20} className="pg-title mt-4 w-full text-center">{skin.festive ? d.thanksFestive : d.thanks}</Fit>}
         {ev.phase === "podium" && <Link className="pg-btn pg-btn-ghost" href={`/zaidimai/${code}/rezultatai`}>{d.finalResults}</Link>}
       </div>
     );
@@ -71,7 +71,6 @@ export function PhoneView({ live, d, userId, code, top, onResume }: { live: Live
   return (
     <ThemeRoot theme={ev.theme}>
       <Ambient on={["lobby", "intro", "scores", "podium"].includes(ev.phase)} />
-      <Garland count={9} />
       {top}
       <div className="pg-phone">
         <header className="pg-phone-bar">

@@ -11,7 +11,7 @@ import { Avatar, Countdown, Leaderboard, ThemeRoot, Window, useTick, Fit, ScaleT
 import { msLeft } from "@/lib/party/clock";
 import { ReactionLayer } from "@/components/party/Reactions";
 import { GAMES } from "@/components/party/games";
-import { Assistant, DesktopExtras, Garland, PauseScreen, TvOverlay } from "@/components/party/Nineties";
+import { Assistant, DesktopExtras, PauseScreen, TvOverlay } from "@/components/party/Nineties";
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** The whole big screen for any skin. Pure: everything comes from `live` (real or a preview mock). */
@@ -105,7 +105,7 @@ export function TvView({ live, d, url, controls, tray, onKick, onResume }: {
     );
   } else if (ev.phase === "podium") {
     windowTitle = exe("podium");
-    body = <Podium rows={live.leaderboard} title={d.finalResults} thanks={d.thanks} />;
+    body = <Podium rows={live.leaderboard} title={d.finalResults} thanks={skin.festive ? d.thanksFestive : d.thanks} />;
   }
 
   const roundInfo = round && ev.phase !== "lobby" && ev.phase !== "podium"
@@ -115,14 +115,13 @@ export function TvView({ live, d, url, controls, tray, onKick, onResume }: {
   return (
     <ThemeRoot theme={ev.theme} className="cursor-default">
       <Ambient on={ev.phase === "lobby" || ev.phase === "intro" || ev.phase === "scores" || ev.status === "draft"} />
-      <Garland count={26} />
       <TvOverlay d={d} />
       <div style={{ "--pg-icon-rows": iconRows } as React.CSSProperties}>{desktop}</div>
       <div className="pg-tv" style={iconCols ? ({ "--pg-icon-cols": iconCols, "--pg-icon-rows": iconRows } as React.CSSProperties) : undefined} data-desktop={iconCols || undefined}>
         <header className="pg-tv-bar">
           {nineties ? (
             <>
-              <span className="pg-start"><span className="text-xl">🎄</span> Start</span>
+              <span className="pg-start"><span className="text-xl">🕹️</span> Start</span>
               <span className="pg-task">{windowTitle ?? title}</span>
               {roundInfo && <span className="pg-task hidden xl:block">{roundInfo}</span>}
             </>
@@ -160,7 +159,7 @@ export function TvView({ live, d, url, controls, tray, onKick, onResume }: {
 }
 
 /**
- * How many desktop icons fit in a column: the screen minus the garland, the
+ * How many desktop icons fit in a column: the screen minus the
  * taskbar and the VHS date in the bottom-left corner (~117px per icon).
  */
 function useIconRows() {

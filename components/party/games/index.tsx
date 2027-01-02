@@ -14,11 +14,11 @@ import { SongPhone, SongTv } from "./song";
 
 type C = (p: GameProps) => React.ReactNode;
 export const GAMES: Record<GameKind, { icon: string; Phone: C; Tv: C }> = {
-  quiz: { icon: "❄️", Phone: QuizPhone, Tv: QuizTv },
+  quiz: { icon: "❓", Phone: QuizPhone, Tv: QuizTv },
   most_likely: { icon: "👉", Phone: MostLikelyPhone, Tv: MostLikelyTv },
   bluff: { icon: "🤥", Phone: BluffPhone, Tv: BluffTv },
   draw: { icon: "🖍️", Phone: DrawPhone, Tv: DrawTv },
-  race: { icon: "🦌", Phone: RacePhone, Tv: RaceTv },
+  race: { icon: "🏁", Phone: RacePhone, Tv: RaceTv },
   estimate: { icon: "🎯", Phone: EstimatePhone, Tv: EstimateTv },
   photo: { icon: "📸", Phone: PhotoPhone, Tv: PhotoTv },
   emoji: { icon: "🎬", Phone: EmojiPhone, Tv: EmojiTv },

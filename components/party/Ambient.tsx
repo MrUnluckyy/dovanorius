@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 /**
  * Slow background motion for the waiting moments (lobby, round intro, scores).
  * 14 CSS-animated elements, transform/opacity only; each skin decides what they
- * are in party.css (Noriuto: drifting soft dots, '98: pixel snow, sweater: knit
+ * are in party.css (Noriuto: drifting soft dots, 90s: pixel confetti, sweater: knit
  * snowflakes). Hidden under prefers-reduced-motion. Positions are fixed per index
  * so server and client render the same thing.
  */
