@@ -6,10 +6,11 @@ import { sb } from "@/lib/party/supabase";
 import { SKINS, SKIN_LIST, skinOf, type SkinId } from "@/lib/party/theme";
 import { useLocale } from "next-intl";
 import { errorText, usePartyT, type T } from "@/lib/party/i18n";
-import { addRound, deleteRound, deleteSession, loadProgram, resetSession, swapRounds, updateSession, type ProgramRound } from "@/lib/party/admin";
+import { addRound, deleteRound, deleteSession, loadProgram, resetSession, saveRound, swapRounds, updateSession, type ProgramRound } from "@/lib/party/admin";
 import type { AvatarMode, SessionRow, GameKind, Theme } from "@/lib/party/types";
 import { Loading, ThemeRoot, Window } from "@/components/party/ui";
 import { GAMES } from "@/components/party/games";
+import { programCounts, programProblems } from "@/lib/party/editor";
 import { RoundEditor } from "./RoundEditor";
 
 const GAME_LIST = Object.keys(GAMES) as GameKind[];
@@ -190,8 +191,12 @@ function SkinSample({ skin, title }: { skin: SkinId; title: string }) {
   );
 }
 
-function Program({ ev, d, program, reload, onDirty }: { ev: SessionRow; d: T; program: ProgramRound[]; reload: () => Promise<void>; onDirty: (id: string, dirty: boolean) => void }) {
-  const [newGame, setNewGame] = useState<GameKind>("quiz");
+/** The design preview passes fakes, so nothing is written. */
+const REAL = { addRound, swapRounds, deleteRound, saveRound };
+
+export function Program({ ev, d, program, reload, onDirty, api = REAL }: { ev: SessionRow; d: T; program: ProgramRound[]; reload: () => Promise<void>; onDirty: (id: string, dirty: boolean) => void; api?: typeof REAL }) {
+  const b = d.builder;
+  const [picking, setPicking] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -204,24 +209,58 @@ function Program({ ev, d, program, reload, onDirty }: { ev: SessionRow; d: T; pr
     try { await reload(); } catch (e) { console.error(e); setErr(errorText(d, e)); }
     setBusy(false);
   };
+  const empty = program.length === 0;
+  const rounds = program.map((p) => ({ game: p.round.game, config: p.round.config, items: p.items }));
+  const counts = programCounts(rounds);
+  const toFix = programProblems(rounds);
   return (
     <div className="flex flex-col gap-4" aria-busy={busy}>
+      {!empty && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums text-pg-muted">
+          <span>{fill(b.counts, counts)}</span>
+          {toFix > 0
+            ? <span className="font-semibold text-pg-ink">⚠️ {b.toFix.replace("{n}", String(toFix))}</span>
+            : counts.rounds > 0 && <span className="font-semibold text-pg-good">✓ {b.ready}</span>}
+        </p>
+      )}
       {program.map((p, i) => (
         // keyed by the round alone: moving it must not throw away what's typed but not saved
-        <RoundEditor key={p.round.id} ev={ev} d={d} p={p} startOpen={p.round.id === addedId} onDirty={onDirty}
-          onUp={i > 0 ? () => void run(() => swapRounds(program[i - 1].round, p.round)) : undefined}
-          onDown={i < program.length - 1 ? () => void run(() => swapRounds(p.round, program[i + 1].round)) : undefined}
-          onDelete={() => { if (confirm(d.editor.deleteRound)) void run(() => deleteRound(ev.id, p.round.id)); }}
+        <RoundEditor key={p.round.id} ev={ev} d={d} p={p} startOpen={p.round.id === addedId} onDirty={onDirty} save={api.saveRound}
+          onUp={i > 0 ? () => void run(() => api.swapRounds(program[i - 1].round, p.round)) : undefined}
+          onDown={i < program.length - 1 ? () => void run(() => api.swapRounds(p.round, program[i + 1].round)) : undefined}
+          onDelete={() => { if (confirm(d.editor.deleteRound)) void run(() => api.deleteRound(ev.id, p.round.id)); }}
           onSaved={reload} />
       ))}
       {err && <p role="alert" className="text-pg-bad">{err}</p>}
-      <div className="pg-card flex flex-wrap items-center gap-3 p-4">
-        <label className="font-semibold" htmlFor="pg-new-round">{d.editor.addRound}:</label>
-        <select id="pg-new-round" className="pg-input !w-auto max-w-full" value={newGame} onChange={(e) => setNewGame(e.target.value as GameKind)}>
-          {GAME_LIST.map((g) => <option key={g} value={g}>{GAMES[g].icon} {d.games[g].name}</option>)}
-        </select>
-        <button className="pg-btn py-2" disabled={busy} onClick={() => void run(async () => setAddedId(await addRound(ev.id, newGame, "", program.length)))}>+ {d.editor.add}</button>
-      </div>
+      {empty || picking ? (
+        <section className="pg-card flex flex-col gap-4 p-4 md:p-5" aria-labelledby="pg-pick-game">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="pg-pick-game" className="text-balance text-xl font-bold">{empty ? b.noRoundsTitle : b.chooseGame}</h2>
+              {empty && <p className="mt-1 text-pretty text-pg-muted">{b.noRoundsBody}</p>}
+            </div>
+            {!empty && <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={() => setPicking(false)}>{b.cancel}</button>}
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {GAME_LIST.map((g) => (
+              <li key={g}>
+                <button type="button" disabled={busy} className="flex h-full w-full items-start gap-3 rounded-2xl bg-black/5 p-3 text-left hover:bg-black/10 disabled:opacity-50"
+                  onClick={() => void run(async () => { setAddedId(await api.addRound(ev.id, g, "", program.length)); setPicking(false); })}>
+                  <span aria-hidden className="text-3xl leading-none">{GAMES[g].icon}</span>
+                  <span className="min-w-0">
+                    <span className="block font-bold">{d.games[g].name}</span>
+                    <span className="block text-pretty text-sm text-pg-muted">{d.games[g].rules}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <button type="button" className="pg-btn pg-btn-ghost self-start" disabled={busy} onClick={() => setPicking(true)}>+ {d.editor.addRound}</button>
+      )}
     </div>
   );
 }
+
+const fill = (text: string, values: Record<string, number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k]));

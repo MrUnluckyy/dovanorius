@@ -5,7 +5,7 @@ import { publicUrl } from "@/lib/party/supabase";
 import { errorText, type T } from "@/lib/party/i18n";
 import { DEFAULT_RACE_TAPS, DEFAULT_SECONDS, DEFAULT_VOTE_SECONDS, HAS_VOTE_PHASE, scrambleWord } from "@/lib/party/engine/scoring";
 import { saveRound, setRoundDisabled, uploadAsset, type EditableItem, type ProgramRound } from "@/lib/party/admin";
-import { answersText, itemProblem, joinAnswers, parseAnswers } from "@/lib/party/editor";
+import { answersText, dropLastOption, itemProblem, itemSummary, joinAnswers, parseAnswers } from "@/lib/party/editor";
 import type { GameKind, SessionRow } from "@/lib/party/types";
 import { GAMES } from "@/components/party/games";
 
@@ -14,10 +14,11 @@ type LocalItem = EditableItem & { key: string };
 let keySeq = 0;
 const local = (it: EditableItem): LocalItem => ({ ...it, key: `k${++keySeq}` });
 
+/** No option starts marked as right: a forgotten mark should show up as unfinished, not as a wrong answer. */
 function emptyItem(game: GameKind): EditableItem {
   switch (game) {
-    case "quiz": return { content: { question: "", options: ["", "", "", ""] }, secret: { correct: 0 } };
-    case "song": return { content: { youtube: "", start: 0, clip: 20, options: ["", "", "", ""] }, secret: { correct: 0 } };
+    case "quiz": return { content: { question: "", options: ["", "", "", ""] }, secret: {} };
+    case "song": return { content: { youtube: "", start: 0, clip: 20, options: ["", "", "", ""] }, secret: {} };
     case "estimate": return { content: { question: "", unit: "" }, secret: {} };
     case "bluff": return { content: { question: "" }, secret: { answer: "", answers: [] } };
     case "emoji": return { content: { emojis: "", hint: "" }, secret: { answers: [] } };
@@ -46,12 +47,16 @@ export function RoundEditor({ ev, d, p, startOpen = false, onUp, onDown, onDelet
   // a round that was just added starts with one question ready to fill in
   const [items, setItems] = useState<LocalItem[]>(() =>
     startOpen && !p.items.length ? [local(emptyItem(game))] : p.items.map((i) => local({ id: i.id, content: i.content, secret: i.secret })));
+  // questions fold to one line each; the ones being written are open
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set(items.length === 1 ? [items[0].key] : []));
+  const toggle = (key: string) => setOpenKeys((cur) => { const n = new Set(cur); if (!n.delete(key)) n.add(key); return n; });
   const [dirty, setDirty] = useState(startOpen && !p.items.length);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState("");
   const [removed, setRemoved] = useState<{ item: LocalItem; at: number } | null>(null);
-  const [focusKey, setFocusKey] = useState<string | null>(null);
+  // a round that was just added: the cursor goes straight to its first question
+  const [focusKey, setFocusKey] = useState<string | null>(startOpen && !p.items.length ? items[0].key : null);
   const edits = useRef(0);
   const uid = useId();
   const isCurrent = ev.round_idx === p.round.idx && (ev.status === "live" || ev.status === "paused");
@@ -69,6 +74,12 @@ export function RoundEditor({ ev, d, p, startOpen = false, onUp, onDown, onDelet
   const touch = () => { edits.current++; setDirty(true); setSaved(false); };
   const change = (fn: (xs: LocalItem[]) => LocalItem[]) => { setItems(fn); touch(); };
   const move = (i: number, by: number) => change((xs) => { const c = xs.slice(); [c[i], c[i + by]] = [c[i + by], c[i]]; return c; });
+
+  const insert = (it: LocalItem, at: number) => {
+    change((xs) => [...xs.slice(0, at), it, ...xs.slice(at)]);
+    setOpenKeys((cur) => new Set(cur).add(it.key));
+    setFocusKey(it.key);
+  };
 
   const onSave = async () => {
     const at = edits.current;
@@ -121,26 +132,45 @@ export function RoundEditor({ ev, d, p, startOpen = false, onUp, onDown, onDelet
       {open && (
         <div id={`${uid}-body`} className="mt-4 flex flex-col gap-4">
           <p className="text-sm text-pg-muted text-pretty">{d.games[game].rules}</p>
-          <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-4">
+          <fieldset className="grid grid-cols-2 items-end gap-3 md:grid-cols-4">
+            <legend className="sr-only">{d.builder.roundSettings}</legend>
             <Field label={e.roundTitle} className="col-span-2"><input className="pg-input" value={title} onChange={(x) => { setTitle(x.target.value); touch(); }} placeholder={d.games[game].name} /></Field>
             <Field label={e.seconds}><NumberField min={5} fallback={DEFAULT_SECONDS[game]} value={seconds} onChange={(n) => { setSeconds(n!); touch(); }} /></Field>
             {HAS_VOTE_PHASE[game] && <Field label={e.voteSeconds}><NumberField min={5} fallback={DEFAULT_VOTE_SECONDS} value={vote} onChange={(n) => { setVote(n!); touch(); }} /></Field>}
             {game === "race" && <Field label={e.taps}><NumberField min={10} fallback={DEFAULT_RACE_TAPS} value={taps} onChange={(n) => { setTaps(n!); touch(); }} /></Field>}
-          </div>
-          {items.map((it, i) => (
-            <div key={it.key} className="rounded-2xl bg-black/5 p-3" role="group" aria-label={`${e.item} ${i + 1}`}
-              ref={focusKey === it.key ? (el) => { if (el) { el.querySelector("input")?.focus(); setFocusKey(null); } } : undefined}>
-              <div className="mb-1 flex items-center text-sm text-pg-muted">
-                <span className="font-bold">{i + 1}.</span>
-                <button type="button" className={`${iconBtn} ml-auto`} aria-label={e.moveUp} title={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button type="button" className={iconBtn} aria-label={e.moveDown} title={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button type="button" className={iconBtn} aria-label={e.removeItem} title={e.removeItem}
-                  onClick={() => { setRemoved({ item: it, at: i }); change((xs) => xs.filter((x) => x.key !== it.key)); }}>✕</button>
+          </fieldset>
+          {items.map((it, i) => {
+            const shown = openKeys.has(it.key);
+            const sum = itemSummary(game, it);
+            return (
+              <div key={it.key} className="rounded-2xl bg-black/5 p-3" role="group" aria-label={`${e.item} ${i + 1}`}
+                ref={focusKey === it.key ? (el) => { if (el) { el.querySelector("input")?.focus(); setFocusKey(null); } } : undefined}>
+                <div className="flex flex-wrap items-center gap-x-2 text-pg-muted">
+                  <button type="button" className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 text-left" aria-expanded={shown}
+                    aria-label={`${(shown ? d.builder.collapseQuestion : d.builder.editQuestion).replace("{n}", String(i + 1))}${sum.text ? `: ${sum.text}` : ""}`} onClick={() => toggle(it.key)}>
+                    <span aria-hidden>{shown ? "▾" : "▸"}</span>
+                    <span className="font-bold tabular-nums">{i + 1}.</span>
+                    {!shown && (
+                      <span className="min-w-0 flex-1">
+                        <span className={`line-clamp-2 break-words ${sum.text ? "font-semibold text-pg-ink" : "italic"}`}>{sum.text || d.builder.newQuestion}</span>
+                        {sum.answer && <span className="block truncate text-sm">✓ {sum.answer}</span>}
+                      </span>
+                    )}
+                  </button>
+                  <div className="ml-auto flex items-center">
+                    <button type="button" className={iconBtn} aria-label={e.moveUp} title={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+                    <button type="button" className={iconBtn} aria-label={e.moveDown} title={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
+                    <button type="button" className={iconBtn} aria-label={d.builder.duplicate} title={d.builder.duplicate}
+                      onClick={() => insert(local({ content: structuredClone(it.content), secret: copySecret(it.secret) }), i + 1)}>⧉</button>
+                    <button type="button" className={iconBtn} aria-label={e.removeItem} title={e.removeItem}
+                      onClick={() => { setRemoved({ item: it, at: i }); change((xs) => xs.filter((x) => x.key !== it.key)); }}>✕</button>
+                  </div>
+                </div>
+                {shown && <div className="mt-1"><ItemFields game={game} it={it} d={d} sessionId={ev.id} onChange={(x) => change((xs) => xs.map((y) => (y.key === it.key ? { ...y, ...x } : y)))} /></div>}
+                {problems[i] && <p className="mt-2 text-sm font-semibold text-pg-bad">⚠️ {e.problems[problems[i]!]}</p>}
               </div>
-              <ItemFields game={game} it={it} d={d} sessionId={ev.id} onChange={(x) => change((xs) => xs.map((y) => (y.key === it.key ? { ...y, ...x } : y)))} />
-              {problems[i] && <p className="mt-2 text-sm font-semibold text-pg-bad">⚠️ {e.problems[problems[i]!]}</p>}
-            </div>
-          ))}
+            );
+          })}
           {removed && (
             <p role="status" className="flex flex-wrap items-center gap-3 text-sm text-pg-muted">
               {e.itemRemoved}
@@ -151,20 +181,32 @@ export function RoundEditor({ ev, d, p, startOpen = false, onUp, onDown, onDelet
             </p>
           )}
           {/* pinned: in a long round the save button is always in reach */}
-          <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-3 rounded-b-[24px] border-t border-black/10 bg-white px-4 py-3">
-            <button type="button" className="pg-btn pg-btn-ghost py-2" onClick={() => {
-              const it = local(emptyItem(game));
-              change((xs) => [...xs, it]);
-              setFocusKey(it.key);
-            }}>+ {e.item}</button>
-            <button type="button" className="pg-btn py-2" disabled={!dirty || saving} onClick={onSave}>{saving ? e.saving : e.saveRound}</button>
-            <span role="status" className="font-bold text-pg-good">{saved && !dirty ? e.saved : ""}</span>
+          <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-b-[24px] border-t border-black/10 bg-white px-4 py-3">
+            <button type="button" className="pg-btn pg-btn-ghost whitespace-nowrap py-2 max-sm:flex-1 max-sm:!px-2 max-sm:text-sm" onClick={() => insert(local(emptyItem(game)), items.length)}>+ {d.builder.addQuestion}</button>
+            <button type="button" className="pg-btn whitespace-nowrap py-2 max-sm:flex-1 max-sm:!px-2 max-sm:text-sm" disabled={!dirty || saving} onClick={onSave}>{saving ? e.saving : e.saveRound}</button>
+            <span role="status" className="font-bold text-pg-good empty:absolute">{saved && !dirty ? e.saved : ""}</span>
             {err && <p role="alert" className="w-full text-pg-bad">{err}</p>}
           </div>
         </div>
       )}
     </section>
   );
+}
+
+/** Bluff's vote options are written into the secret during play; a copied question starts clean. */
+function copySecret(secret: EditableItem["secret"]): EditableItem["secret"] {
+  const copy = structuredClone(secret);
+  delete copy.options;
+  delete copy.truth_id;
+  return copy;
+}
+
+/** Enter goes on to the next answer option instead of doing nothing. */
+function nextOption(x: React.KeyboardEvent<HTMLInputElement>) {
+  if (x.key !== "Enter" || x.nativeEvent.isComposing) return;
+  x.preventDefault();
+  const all = [...(x.currentTarget.closest("fieldset")?.querySelectorAll<HTMLInputElement>("input:not([type=radio])") ?? [])];
+  all[all.indexOf(x.currentTarget) + 1]?.focus();
 }
 
 function Badge({ tone, children }: { tone?: "good" | "warn"; children: React.ReactNode }) {
@@ -264,13 +306,13 @@ function ItemFields({ game, it, d, sessionId, onChange }: { game: GameKind; it: 
                   <input type="radio" name={radio} className="size-5 accent-pg-good" checked={s.correct === i} onChange={() => setS({ correct: i })} aria-label={`${e.option} ${i + 1}: ${e.correctOption}`} />
                 </label>
                 <input className="pg-input py-2" style={s.correct === i ? { borderColor: "var(--pg-good)", borderWidth: 2 } : undefined}
-                  aria-label={`${e.option} ${i + 1}`} placeholder={`${e.option} ${i + 1}`} value={o} onChange={(x) => setC({ options: options.map((y, j) => (j === i ? x.target.value : y)) })} />
+                  aria-label={`${e.option} ${i + 1}`} placeholder={`${e.option} ${i + 1}`} value={o} onKeyDown={nextOption} onChange={(x) => setC({ options: options.map((y, j) => (j === i ? x.target.value : y)) })} />
               </div>
             ))}
           </fieldset>
           <div className="flex flex-wrap items-center gap-x-4 text-sm">
             <button type="button" className={link} disabled={options.length >= 4} onClick={() => setC({ options: [...options, ""] })}>{e.addOption}</button>
-            <button type="button" className={link} disabled={options.length <= 2} onClick={() => { const opts = options.slice(0, -1); onChange({ ...it, content: { ...c, options: opts }, secret: { ...s, correct: Math.min(s.correct ?? 0, opts.length - 1) } }); }}>{e.removeOption}</button>
+            <button type="button" className={link} disabled={options.length <= 2} onClick={() => onChange(dropLastOption(it))}>{e.removeOption}</button>
             <label className="ml-auto cursor-pointer underline">
               {uploading ? e.uploading : c.image_url ? e.replaceImage : e.image}
               <input type="file" accept="image/*" className="sr-only" onChange={(x) => void upload(x.target.files?.[0], (path) => setC({ image_url: path }))} />
