@@ -11,8 +11,8 @@ export function sb(): Client {
   return client;
 }
 
-/** Public URL for a file in the `party` bucket; full URLs (e.g. profile avatars) pass through. */
+/** Public URL for a file in the `party` bucket; full URLs (e.g. profile avatars, the preview's inline images) pass through. */
 export function publicUrl(path: string): string {
-  if (/^https?:\/\//.test(path)) return path;
+  if (/^(https?:\/\/|data:image\/)/.test(path)) return path;
   return sb().storage.from("party").getPublicUrl(path).data.publicUrl;
 }

@@ -402,6 +402,10 @@ body:has(.pg-stage) .nr-snow { display: none; }
 }
 [data-skin="nineties"] .pg-assistant-bubble::after { content: ""; position: absolute; right: -14px; bottom: 18px; border: 8px solid transparent; border-left: 12px solid #1d120c; }
 [data-skin="nineties"] .pg-assistant-who { font-size: 4.5rem; line-height: 1; filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .35)); }
+/* laptop-height TV: in the corner the bubble covered the game's name, so it stands under it */
+@media (max-height: 860px) {
+  [data-skin="nineties"] .pg-assistant { position: static; max-width: 40rem; text-align: left; }
+}
 
 /* pause = blue screen */
 .pg-bsod { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; }

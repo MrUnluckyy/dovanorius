@@ -69,13 +69,13 @@ export function EstimateTv({ live, d }: GameProps) {
   const lo = Math.min(...values), hi = Math.max(...values);
   const pos = (v: number) => (hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
   return (
-    <div className="flex w-full max-w-6xl flex-col items-center gap-10">
+    <div className="flex w-full max-w-6xl flex-col items-center gap-[min(2.5rem,2.5dvh)]">
       <Fit as="h2" max={64} min={28} maxHeight={230} className="w-full text-center font-bold leading-tight">{item.content.question}</Fit>
       {!reveal && <AnsweredBar live={live} d={d} />}
       {reveal && (
         <>
-          <div className="pg-pop text-7xl font-bold text-pg-accent2">{fmt(truth)} <span className="text-4xl">{item.content.unit}</span></div>
-          <div className="relative mx-10 mt-16 h-2 w-full rounded-full bg-white/20">
+          <div className="pg-pop text-[min(4.5rem,8dvh)] font-bold leading-none text-pg-accent2">{fmt(truth)} <span className="text-4xl">{item.content.unit}</span></div>
+          <div className="relative mx-10 mt-14 h-2 w-full rounded-full bg-white/20">
             <div className="absolute -top-6 h-14 w-1 bg-pg-accent2" style={{ left: `${pos(truth)}%` }} />
             {guesses.map((g, i) => (
               <div key={g.user_id} className="pg-rise absolute -translate-x-1/2" style={{ left: `${pos(g.value)}%`, top: i % 2 ? 18 : -72, animationDelay: `${i * 120}ms` }}>
@@ -83,12 +83,12 @@ export function EstimateTv({ live, d }: GameProps) {
               </div>
             ))}
           </div>
-          <ol className="mt-12 grid w-full grid-cols-2 gap-3">
+          <ol className="mt-12 grid w-full grid-cols-2 gap-x-3 gap-y-[min(.75rem,1dvh)]">
             {guesses.slice(0, 8).map((g, i) => (
-              <li key={g.user_id} className="pg-card flex items-center gap-3 px-4 py-3 text-2xl">
+              <li key={g.user_id} className="pg-card flex items-center gap-3 px-4 py-[min(.75rem,.6dvh)] text-2xl">
                 <span className="w-8 font-bold">{i + 1}.</span><Chip p={byId.get(g.user_id)} size={40} />
                 <span className="ml-auto tabular-nums">{fmt(g.value)}</span>
-                <span className="w-24 text-right text-lg text-pg-good">+{reveal.points[g.user_id] ?? 0}</span>
+                <span className="w-24 text-right font-bold tabular-nums text-pg-good">+{reveal.points[g.user_id] ?? 0}</span>
               </li>
             ))}
           </ol>
