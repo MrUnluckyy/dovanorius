@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LuCookie, LuX } from "react-icons/lu";
 import {
@@ -23,6 +24,7 @@ import {
  */
 export function ConsentBanner({ initial }: { initial: Consent | null }) {
   const t = useTranslations("Consent");
+  const pathname = usePathname() ?? "";
   const [consent, setConsent] = useState<Consent | null>(initial);
   const [panelOpen, setPanelOpen] = useState(false);
   const [analytics, setAnalytics] = useState(initial?.analytics ?? false);
@@ -61,7 +63,11 @@ export function ConsentBanner({ initial }: { initial: Consent | null }) {
     setPanelOpen(false);
   };
 
-  const showBanner = !consent && !panelOpen;
+  // A live game night: the banner sat on the join button, the answers and the TV's QR
+  // code, and guests are nearly always first-time visitors. Nothing is switched on
+  // without a choice, so it can wait for the next ordinary page.
+  const inGame = pathname.startsWith("/zaidimai/");
+  const showBanner = !consent && !panelOpen && !inGame;
 
   return (
     <>

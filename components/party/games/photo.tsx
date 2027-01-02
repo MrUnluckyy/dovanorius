@@ -1,11 +1,11 @@
 "use client";
 
-import { Fit } from "@/components/party/ui";
+import { Avatar, Fit } from "@/components/party/ui";
 import { useState } from "react";
 import { sb, publicUrl } from "@/lib/party/supabase";
 import { errorText } from "@/lib/party/i18n";
 import { resizeImage } from "@/lib/party/image";
-import { AnsweredBar, Chip, MyPoints, Waiting, submit, usePlayerMap, type GameProps } from "./common";
+import { AnsweredBar, MyPoints, Waiting, submit, usePlayerMap, type GameProps } from "./common";
 
 export function PhotoPhone({ live, d, me }: GameProps) {
   const item = live.item;
@@ -83,7 +83,20 @@ export function PhotoPhone({ live, d, me }: GameProps) {
       </div>
     );
   }
-  return <MyPoints live={live} d={d} me={me} />;
+  const best = ev.state.photos?.find((p) => ev.state.reveal?.winners?.includes(p.user_id));
+  const author = live.players.find((p) => p.user_id === best?.user_id);
+  return (
+    <div className="flex w-full flex-col items-center gap-3">
+      {best && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={publicUrl(best.url)} alt="" className="aspect-square w-48 rounded-2xl object-cover" />
+          <p className="max-w-full truncate text-lg font-bold">👑 {best.user_id === me ? d.meLabel : author?.display_name}</p>
+        </>
+      )}
+      <MyPoints live={live} d={d} me={me} />
+    </div>
+  );
 }
 
 export function PhotoTv({ live, d }: GameProps) {
@@ -107,14 +120,21 @@ export function PhotoTv({ live, d }: GameProps) {
           <div className={`mx-auto grid w-full gap-4 ${cols === 4 ? "grid-cols-4" : "grid-cols-3"}`} style={{ maxWidth: `calc((100dvh - 24rem) * ${cols} / ${rows})` }}>
             {sorted.map((p, i) => {
               const win = reveal?.winners?.includes(p.user_id);
+              const by = byId.get(p.user_id);
               return (
-                <figure key={p.user_id} className={`pg-card pg-rise relative overflow-hidden ${win ? "col-span-2 row-span-2 ring-4 ring-pg-accent2" : ""}`} style={{ animationDelay: `${i * 90}ms` }}>
+                <figure key={p.user_id} className={`pg-card pg-rise @container relative overflow-hidden ${win ? "col-span-2 row-span-2 ring-4 ring-pg-accent2" : ""}`} style={{ animationDelay: `${i * 90}ms` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={publicUrl(p.url)} alt="" className="aspect-square w-full object-cover" />
                   {reveal && (
-                    <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/60 px-3 py-2 text-xl text-white">
-                      {win && "👑"} <Chip p={byId.get(p.user_id)} size={32} /> <span className="ml-auto font-bold">♥ {reveal.counts?.[p.user_id] ?? 0}</span>
-                    </figcaption>
+                    <>
+                      {win && <span className="absolute left-2 top-1 text-4xl">👑</span>}
+                      {/* a small tile has room for the face and the votes, not for the name */}
+                      <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-black/60 px-1.5 py-1 text-xl text-white @[9.5rem]:gap-2 @[9.5rem]:px-3 @[9.5rem]:py-2">
+                        {by && <Avatar kind={by.avatar_kind} value={by.avatar} size={32} />}
+                        <span className="hidden min-w-0 truncate font-semibold @[9.5rem]:block">{by?.display_name}</span>
+                        <span className="ml-auto shrink-0 whitespace-nowrap font-bold">♥ {reveal.counts?.[p.user_id] ?? 0}</span>
+                      </figcaption>
+                    </>
                   )}
                 </figure>
               );

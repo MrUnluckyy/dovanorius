@@ -114,14 +114,17 @@ export function RaceTv({ live }: GameProps) {
         const pct = Math.min(1, n / target);
         const place = reveal?.order?.indexOf(p.user_id) ?? -1;
         return (
-          <div key={p.user_id} className={`pg-lane relative flex items-center ${dense ? "" : "h-16"}`} style={{ height: laneH }}>
-            <span className="absolute left-4 z-10 text-lg font-bold">{p.display_name}</span>
-            <span className={`absolute right-3 ${dense ? "text-3xl" : "text-4xl"}`}>{skin.finish}</span>
-            <div className="pg-lane-fill absolute inset-y-0 left-0 transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
-            <div className="absolute flex items-center gap-1 transition-[left] duration-300 ease-out" style={{ left: `calc(${pct * 88}% + 4px)` }}>
-              <span className={dense ? "text-4xl" : "text-5xl"} style={{ transform: "scaleX(-1)" }}>{skin.racer}</span>
-              <Avatar kind={p.avatar_kind} value={p.avatar} size={dense ? 32 : 40} />
-              {place >= 0 && place < 3 && <span className={dense ? "text-3xl" : "text-4xl"}>{["🥇", "🥈", "🥉"][place]}</span>}
+          // the name has its own column: on the track the racer starts on top of it
+          <div key={p.user_id} className="grid grid-cols-[12rem_minmax(0,1fr)] items-center gap-4">
+            <span className="truncate text-right text-2xl font-bold">{p.display_name}</span>
+            <div className={`pg-lane relative flex items-center ${dense ? "" : "h-16"}`} style={{ height: laneH }}>
+              <span className={`absolute right-3 ${dense ? "text-3xl" : "text-4xl"}`}>{skin.finish}</span>
+              <div className="pg-lane-fill absolute inset-y-0 left-0 transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
+              <div className="absolute flex items-center gap-1 transition-[left] duration-300 ease-out" style={{ left: `calc(${pct * 88}% + 4px)` }}>
+                <span className={dense ? "text-4xl" : "text-5xl"} style={{ transform: "scaleX(-1)" }}>{skin.racer}</span>
+                <Avatar kind={p.avatar_kind} value={p.avatar} size={dense ? 32 : 40} />
+                {place >= 0 && place < 3 && <span className={dense ? "text-3xl" : "text-4xl"}>{["🥇", "🥈", "🥉"][place]}</span>}
+              </div>
             </div>
           </div>
         );
