@@ -1423,7 +1423,8 @@
     "roundResults": "Round results",
     "scoreboard": "Scoreboard",
     "finalResults": "Final results",
-    "thanks": "Merry Christmas!",
+    "thanks": "Thanks for playing!",
+    "thanksFestive": "Merry Christmas!",
     "paused": "Paused",
     "next": "Next",
     "start": "Start the show",
@@ -1522,7 +1523,7 @@
     },
     "games": {
       "quiz": {
-        "name": "Snowball Quiz",
+        "name": "Quiz",
         "rules": "Pick the right answer — faster = more points."
       },
       "most_likely": {
@@ -1530,19 +1531,19 @@
         "rules": "Vote for a friend. Vote with the majority to score."
       },
       "bluff": {
-        "name": "Fib Under the Tree",
+        "name": "Fibber",
         "rules": "Write a fake answer, then find the truth. Fool friends for points."
       },
       "draw": {
-        "name": "Sketch the Elf",
+        "name": "Draw & Guess",
         "rules": "One draws on their phone, everyone guesses. Quick guesses score most."
       },
       "race": {
-        "name": "Reindeer Race",
-        "rules": "Tap as fast as you can to reach the North Pole!"
+        "name": "Race",
+        "rules": "Tap as fast as you can and be first to the finish!"
       },
       "estimate": {
-        "name": "Santa's Estimate",
+        "name": "Guess the Number",
         "rules": "Guess the number. Closest wins."
       },
       "photo": {
@@ -1560,9 +1561,9 @@
     },
     "appName": "Game night",
     "joinGame": "Join the game",
-    "notStarted": "This game night isn't open yet. Keep this page open, or ask the host to open the lobby.",
+    "notStarted": "This game night isn't open yet. Keep this page open, or ask the host to open the TV screen.",
     "createNight": "Create a game night",
-    "createNightHint": "TV + phones: quiz, drawing, bluffing, races and more. Start from a ready-made program (Christmas, the 90s, Lithuania, pop culture, just for laughs) and make it yours.",
+    "createNightHint": "TV + phones: quiz, drawing, bluffing, races and more. Start from a ready-made program (pop culture, the 90s, Lithuania, just for laughs, Christmas) and make it yours.",
     "withSample": "Start from a ready-made program",
     "copyFrom": "Copy program from a previous game night",
     "openTv": "Open TV screen",
@@ -1632,7 +1633,7 @@
       "raceLabel": "Label on the TV (optional)",
       "answer": "Answer",
       "unit": "km",
-      "bluffQuestion": "Fact with a blank: In Norway people hide their ___ on Christmas Eve.",
+      "bluffQuestion": "Fact with a blank: In Switzerland you may not keep just one ___.",
       "bluffTruth": "True answer (shown)",
       "bluffAlt": "Other ways to write the truth",
       "scramble": "Scramble the answer's letters",
@@ -1656,7 +1657,7 @@
       "removeItem": "Remove question",
       "itemRemoved": "Question removed.",
       "undoRemove": "Put it back",
-      "answersExample": "e.g. snowman, frosty",
+      "answersExample": "e.g. bicycle, bike",
       "answersHelp": "Separate with commas. Capitals, accents and small typos don't matter.",
       "shownAnswer": "shown",
       "markCorrect": "Options – mark the right one",
@@ -1694,12 +1695,12 @@
     "music": "Music",
     "assistantHello": "It looks like you're about to play “{game}”!",
     "assistantTip": "Tip:",
-    "bsodTitle": "Christmas",
-    "bsodText": "A fatal holiday has occurred at 24:12:1998.\nThe party has been paused.\n\n* Press any key to continue the party.\n* Or have another gingerbread first.\n\nPress any key to continue _",
-    "vhsDate": "DEC. 24 1998",
+    "bsodTitle": "Party",
+    "bsodText": "A fatal amount of fun has occurred at 19:98:0F.\nThe party has been paused.\n\n* Press any key to continue the party.\n* Or have another cookie first.\n\nPress any key to continue _",
+    "vhsDate": "NOV. 14 1998",
     "iconComputer": "My Computer",
     "iconBin": "Recycle Bin",
-    "iconList": "XMAS_LIST.TXT",
+    "iconList": "GUEST_LIST.TXT",
     "hintClose": "So close! Check the spelling",
     "hintPartial": "Part of it is right – keep going",
     "alreadyTried": "You already tried that 🙂",

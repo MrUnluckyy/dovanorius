@@ -44,7 +44,7 @@ export const CHARACTERS: CharacterDef[] = [
   { id: "reindeer", name: { lt: "Elniukas", en: "Reindeer" }, bg: "#cfe8d5", body: "#b98552", light: "#f0dcc0", ears: "antlers", muzzle: "button", nose: "#e0263f" },
   { id: "snowman", name: { lt: "Besmegenis", en: "Snowman" }, bg: "#b9dcf2", body: "#ffffff", light: "#ffffff", ears: "none", muzzle: "carrot", hat: "tophat", hatColor: "#231f18", extras: ["scarf"], extraColor: "#c8463d" },
   { id: "bunny", name: { lt: "Kiškis", en: "Bunny" }, bg: "#d9c8f0", body: "#d8d2cc", light: "#f7d6dc", ears: "long", muzzle: "button", nose: "#e88aa0", extras: ["scarf"], extraColor: "#ffd166" },
-  { id: "cat", name: { lt: "Katinas", en: "Cat" }, bg: "#ffd166", body: "#3a3633", light: "#f1e6d8", ears: "pointy", muzzle: "button", nose: "#e88aa0", hat: "santa", hatColor: "#c8463d" },
+  { id: "cat", name: { lt: "Katinas", en: "Cat" }, bg: "#ffd166", body: "#3a3633", light: "#f1e6d8", ears: "pointy", muzzle: "button", nose: "#e88aa0", hat: "cap", hatColor: "#c8463d" },
   { id: "frog", name: { lt: "Varlė", en: "Frog" }, bg: "#f7c6cf", body: "#6dbb5a", light: "#d6efc8", ears: "none", muzzle: "smile", hat: "crown", hatColor: "#f2b632" },
   { id: "raccoon", name: { lt: "Meškėnas", en: "Raccoon" }, bg: "#ffd166", body: "#9a9893", light: "#f2efe9", ears: "round", muzzle: "snout", extras: ["mask"] },
   { id: "hedgehog", name: { lt: "Ežiukas", en: "Hedgehog" }, bg: "#cfe8d5", body: "#e7c9a0", light: "#f6e7d1", ears: "spikes", muzzle: "button", nose: INK, extraColor: "#7a5534" },

@@ -13,12 +13,12 @@ export type PackId = "christmas" | "party" | "nineties" | "lithuania" | "pop" | 
 
 /** Ready-made programs offered when creating a game night. `skin` is the suggested look. */
 export const PACKS: { id: PackId; emoji: string; skin: "noriuto" | "nineties" | "sweater"; label: Record<Lang, string> }[] = [
-  { id: "christmas", emoji: "🎄", skin: "sweater", label: { lt: "Kalėdos", en: "Christmas" } },
-  { id: "party", emoji: "🎉", skin: "sweater", label: { lt: "Kalėdų vakarėlis: piešk, rodyk, spėk", en: "Christmas party mix" } },
+  { id: "pop", emoji: "🎬", skin: "noriuto", label: { lt: "Pop kultūra", en: "Pop culture" } },
   { id: "nineties", emoji: "📼", skin: "nineties", label: { lt: "90-ieji", en: "The 90s" } },
   { id: "lithuania", emoji: "🇱🇹", skin: "noriuto", label: { lt: "Lietuva", en: "Lithuania" } },
-  { id: "pop", emoji: "🎬", skin: "noriuto", label: { lt: "Pop kultūra", en: "Pop culture" } },
   { id: "funny", emoji: "🤪", skin: "noriuto", label: { lt: "Linksmieji", en: "Just for laughs" } },
+  { id: "christmas", emoji: "🎄", skin: "sweater", label: { lt: "Kalėdos", en: "Christmas" } },
+  { id: "party", emoji: "🎉", skin: "sweater", label: { lt: "Kalėdos: piešk, rodyk, spėk", en: "Christmas party mix" } },
 ];
 
 /** A ready-to-play evening (≈ 60–75 min for 8–12 people). Edit freely in the editor. */
@@ -35,7 +35,7 @@ export function packRounds(lang: Lang, pack: PackId): SampleRound[] {
 
 /** The pack that best shows off a skin (theme preview). */
 export function samplePack(lang: Lang, skin: string = "noriuto"): SampleRound[] {
-  return packRounds(lang, skin === "nineties" ? "nineties" : "christmas");
+  return packRounds(lang, skin === "nineties" ? "nineties" : skin === "sweater" ? "christmas" : "pop");
 }
 
 function christmasPack(lang: Lang): SampleRound[] {
@@ -273,17 +273,12 @@ function ninetiesPack(lang: Lang): SampleRound[] {
     },
     {
       game: "song",
-      title: L("Kalėdų radijas", "Christmas radio"),
+      title: L("90-ųjų radijas", "90s radio"),
       config: { seconds: 25 },
       items: [
-        {
-          content: { youtube: "https://www.youtube.com/watch?v=yXQViqx6GMY", start: 55, clip: 15, options: ["All I Want for Christmas Is You", "Last Christmas", "Jingle Bell Rock", "Rockin' Around the Christmas Tree"] },
-          secret: { correct: 0 },
-        },
-        {
-          content: { youtube: "https://www.youtube.com/watch?v=E8gmARGvPlI", start: 20, clip: 15, options: ["Driving Home for Christmas", "Do They Know It's Christmas?", "Last Christmas", "Merry Xmas Everybody"] },
-          secret: { correct: 2 },
-        },
+        { content: { youtube: "https://www.youtube.com/watch?v=ZyhrYis509A", start: 40, clip: 15, options: ["Blue (Da Ba Dee)", "Barbie Girl", "Boom, Boom, Boom, Boom!!", "Dr. Jones"] }, secret: { correct: 1 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=4fndeDfaWCg", start: 50, clip: 15, options: ["I Want It That Way", "Tearin' Up My Heart", "No Matter What", "As Long as You Love Me"] }, secret: { correct: 0 } },
+        { content: { youtube: "https://www.youtube.com/watch?v=HEXWRTEbj1I", start: 30, clip: 15, options: ["Rhythm Is a Dancer", "Mr. Vain", "What Is Love", "Be My Lover"] }, secret: { correct: 2 } },
       ],
     },
     {
@@ -307,8 +302,8 @@ function ninetiesPack(lang: Lang): SampleRound[] {
       title: L("Melas iš 90-ųjų", "90s fibs"),
       items: [
         {
-          content: { question: L("Pirmoji pasaulyje SMS žinutė, išsiųsta 1992 m. gruodį, buvo „___“.", "The world's first SMS, sent in December 1992, said “___”.") },
-          secret: { answer: "Merry Christmas", answers: ["Merry Christmas", "Linksmų Kalėdų", "Linksmu Kaledu"] },
+          content: { question: L("1995 m. pirmasis per „eBay“ parduotas daiktas buvo sugedęs ___.", "The first item ever sold on eBay, in 1995, was a broken ___.") },
+          secret: { answer: L("lazerinis žymeklis", "laser pointer"), answers: ["lazerinis žymeklis", "lazerinė rodyklė", "lazeris", "laser pointer", "laser"] },
         },
         {
           content: { question: L("1996 m. klonuota avis Dolly pavadinta dainininkės ___ garbei.", "Dolly, the sheep cloned in 1996, was named after the singer ___.") },

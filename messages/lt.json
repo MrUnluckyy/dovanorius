@@ -1423,7 +1423,8 @@
     "roundResults": "Raundo rezultatai",
     "scoreboard": "Rezultatai",
     "finalResults": "Galutiniai rezultatai",
-    "thanks": "Linksmų Kalėdų!",
+    "thanks": "Ačiū, kad žaidėte!",
+    "thanksFestive": "Linksmų Kalėdų!",
     "paused": "Pauzė",
     "next": "Toliau",
     "start": "Pradėti šou",
@@ -1522,7 +1523,7 @@
     },
     "games": {
       "quiz": {
-        "name": "Sniego gniūžčių viktorina",
+        "name": "Viktorina",
         "rules": "Rink teisingą atsakymą — kuo greičiau, tuo daugiau taškų."
       },
       "most_likely": {
@@ -1530,19 +1531,19 @@
         "rules": "Balsuok už draugą. Balsuok kaip dauguma ir gauk taškų."
       },
       "bluff": {
-        "name": "Melas po eglute",
+        "name": "Melagis",
         "rules": "Sugalvok netikrą atsakymą, tada surask tiesą. Apgauk draugus!"
       },
       "draw": {
-        "name": "Elfo eskizas",
+        "name": "Piešk ir spėk",
         "rules": "Vienas piešia telefone, visi spėja. Greičiausi gauna daugiausia."
       },
       "race": {
-        "name": "Šiaurės elnių lenktynės",
-        "rules": "Spausk kuo greičiau ir pasiek Šiaurės ašigalį!"
+        "name": "Lenktynės",
+        "rules": "Spausk kuo greičiau ir pirmas pasiek finišą!"
       },
       "estimate": {
-        "name": "Kalėdų Senelio spėjimas",
+        "name": "Spėk skaičių",
         "rules": "Spėk skaičių. Arčiausiai esantis laimi."
       },
       "photo": {
@@ -1560,9 +1561,9 @@
     },
     "appName": "Žaidimų vakaras",
     "joinGame": "Prisijungti prie žaidimo",
-    "notStarted": "Šis žaidimų vakaras dar neatidarytas. Laikyk puslapį atidarytą arba paprašyk vedėjo atidaryti laukiamąjį.",
+    "notStarted": "Šis žaidimų vakaras dar neatidarytas. Laikyk puslapį atidarytą arba paprašyk vedėjo atidaryti TV ekraną.",
     "createNight": "Sukurti žaidimų vakarą",
-    "createNightHint": "Ekranas + telefonai: viktorina, piešimas, melavimas, lenktynės ir daugiau. Pradėk nuo paruoštos programos (Kalėdos, 90-ieji, Lietuva, pop kultūra, linksmieji) ir pritaikyk ją sau.",
+    "createNightHint": "Ekranas + telefonai: viktorina, piešimas, melavimas, lenktynės ir daugiau. Pradėk nuo paruoštos programos (pop kultūra, 90-ieji, Lietuva, linksmieji, Kalėdos) ir pritaikyk ją sau.",
     "withSample": "Pradėti nuo paruoštos programos",
     "copyFrom": "Nukopijuoti programą iš ankstesnio vakaro",
     "openTv": "Atidaryti TV ekraną",
@@ -1632,7 +1633,7 @@
       "raceLabel": "Užrašas ekrane (nebūtina)",
       "answer": "Atsakymas",
       "unit": "km",
-      "bluffQuestion": "Faktas su tarpu: Norvegijoje Kūčių vakarą žmonės paslepia savo ___.",
+      "bluffQuestion": "Faktas su tarpu: Šveicarijoje neleidžiama laikyti tik vienos ___.",
       "bluffTruth": "Tikras atsakymas (rodomas)",
       "bluffAlt": "Kiti tiesos rašymo variantai",
       "scramble": "Sumaišyti atsakymo raides",
@@ -1656,7 +1657,7 @@
       "removeItem": "Pašalinti klausimą",
       "itemRemoved": "Klausimas pašalintas.",
       "undoRemove": "Grąžinti",
-      "answersExample": "pvz.: sniego senis, besmegenis",
+      "answersExample": "pvz.: dviratis, dviratukas",
       "answersHelp": "Atskirk kableliais. Didžiosios raidės, ą/č/ę ir mažos klaidos nesvarbu.",
       "shownAnswer": "rodomas",
       "markCorrect": "Atsakymų variantai – pažymėk teisingą",
@@ -1694,12 +1695,12 @@
     "music": "Muzika",
     "assistantHello": "Atrodo, kad pradedate „{game}“!",
     "assistantTip": "Patarimas:",
-    "bsodTitle": "Kalėdos",
-    "bsodText": "Įvyko lemtinga šventinė klaida 24:12:1998.\nVakarėlis laikinai sustabdytas.\n\n* Paspauskite bet kurį klavišą, kad tęstumėte šventę.\n* Arba pirma suvalgykite dar vieną meduolį.\n\nSpauskite bet kurį klavišą _",
-    "vhsDate": "GRU. 24 1998",
+    "bsodTitle": "Vakarėlis",
+    "bsodText": "Įvyko lemtinga linksmybių klaida 19:98:0F.\nVakarėlis laikinai sustabdytas.\n\n* Paspauskite bet kurį klavišą, kad tęstumėte vakarėlį.\n* Arba pirma suvalgykite dar vieną sausainį.\n\nSpauskite bet kurį klavišą _",
+    "vhsDate": "LAP. 14 1998",
     "iconComputer": "Mano kompiuteris",
     "iconBin": "Šiukšlinė",
-    "iconList": "KALEDU_SARASAS.TXT",
+    "iconList": "SVECIU_SARASAS.TXT",
     "hintClose": "Labai arti! Patikrink raides",
     "hintPartial": "Dalis teisinga – patikslink",
     "alreadyTried": "Šitą jau bandei 🙂",

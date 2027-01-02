@@ -3,21 +3,9 @@
 import { useState } from "react";
 import { errorText, type T } from "@/lib/party/i18n";
 
-/** Kalėdos '98 set pieces. Each renders for every skin but is only visible under data-skin="nineties" (party.css). */
+/** 90s set pieces. Each renders for every skin but is only visible under data-skin="nineties" (party.css). */
 
-const BULBS = ["#ff3ea5", "#ffd23f", "#35d6ff", "#e0263f", "#28c26b", "#7b2cff"];
-
-export function Garland({ count = 22 }: { count?: number }) {
-  return (
-    <div aria-hidden className="pg-garland">
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} style={{ "--c": BULBS[i % BULBS.length], animationDelay: `${(i % 4) * 0.4}s` } as React.CSSProperties} />
-      ))}
-    </div>
-  );
-}
-
-/** Scanlines + the VHS on-screen display of a home video of a 1998 Christmas party. */
+/** Scanlines + the VHS on-screen display of a home video from 1998. */
 export function TvOverlay({ d }: { d: T }) {
   return (
     <>
@@ -28,7 +16,7 @@ export function TvOverlay({ d }: { d: T }) {
   );
 }
 
-/** Snaigiukas, the pixel snowman assistant (an original character, in a Win95 tooltip bubble). */
+/** Disketis, the floppy-disk assistant (an original character, in a Win95 tooltip bubble). */
 export function Assistant({ d, game, tip }: { d: T; game: string; tip: string }) {
   return (
     <div className="pg-assistant pg-rise" style={{ animationDelay: "600ms" }}>
@@ -36,7 +24,7 @@ export function Assistant({ d, game, tip }: { d: T; game: string; tip: string })
         <b>{d.assistantHello.replace("{game}", game)}</b>
         <div className="mt-1">{d.assistantTip} {tip}</div>
       </div>
-      <div aria-hidden className="pg-assistant-who">⛄</div>
+      <div aria-hidden className="pg-assistant-who">💾</div>
     </div>
   );
 }
@@ -56,7 +44,7 @@ export function DesktopExtras({ d }: { d: T }) {
 }
 
 /**
- * Pause: a blue screen in Kalėdos '98, a dimmed card elsewhere. It covers the whole
+ * Pause: a blue screen in the 90s, a dimmed card elsewhere. It covers the whole
  * screen, host buttons included, so whoever may resume (`onResume`: the TV and the
  * host's own phone) gets the button right here. Players are told who can.
  */

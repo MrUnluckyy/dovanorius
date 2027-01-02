@@ -17,9 +17,13 @@ export type Skin = {
   avatars: string[];
   /** quiz answer markers, one per option */
   answerMarks: string[];
-  /** Reindeer Race: who runs, and where to */
+  /** the Race game: who runs, and where to */
   racer: string;
   finish: string;
+  /** phone reactions, floating up the TV */
+  reactions: string[];
+  /** a Christmas look: says "Merry Christmas" at the end and plays carols */
+  festive?: boolean;
   /** window title per screen (8.3 DOS names in Dial-up '98); skins without window chrome omit it */
   windowTitle?: (screen: ScreenKey) => string;
 };
@@ -33,24 +37,28 @@ const DOS_NAMES: Record<ScreenKey, string> = {
   estimate: "CALC.EXE", photo: "PHOTOS.EXE", emoji: "MOVIES.EXE", song: "JUKEBOX.EXE",
 };
 
+const REACTIONS = ["❤️", "🎉", "😂", "🔥", "👏", "😱"];
+
 export const SKINS: Record<SkinId, Skin> = {
   noriuto: {
     id: "noriuto",
     label: { lt: "Noriuto", en: "Noriuto" },
     blurb: { lt: "Švarus noriuto stilius: kreminis fonas, balti blokai, viena geltona spalva.", en: "Clean noriuto look: cream page, white blocks, one yellow accent." },
-    avatars: ["🎁", "🦊", "🐻", "🐼", "🦉", "🐧", "🦌", "🐿️", "🌻", "🍋", "🍪", "🧁", "🎈", "⭐", "🌙", "☕", "🍓", "🌵", "🐝", "🐳"],
+    avatars: ["🎁", "🦊", "🐻", "🐼", "🦉", "🐧", "🐨", "🐿️", "🌻", "🍋", "🍪", "🧁", "🎈", "⭐", "🌙", "☕", "🍓", "🌵", "🐝", "🐳"],
     answerMarks: ["A", "B", "C", "D"],
-    racer: "🦌",
-    finish: "🎁",
+    racer: "🚀",
+    finish: "🏁",
+    reactions: REACTIONS,
   },
   nineties: {
     id: "nineties",
-    label: { lt: "Kalėdos '98", en: "Christmas '98" },
-    blurb: { lt: "Jauki 90-ųjų Kalėdų darbalaukio tema: girliandos, WordArt, VHS kasetės nuotaika ir Snaigiukas padėjėjas. Žaidėjai atsiranda kaip darbalaukio ikonos.", en: "A cosy 90s Christmas desktop theme: fairy lights, WordArt, a home-video feel and Snowy the assistant. Players show up as desktop icons." },
+    label: { lt: "90-ieji", en: "The 90s" },
+    blurb: { lt: "90-ųjų kompiuterio darbalaukis: WordArt, VHS kasetės nuotaika ir Disketis padėjėjas. Žaidėjai atsiranda kaip darbalaukio ikonos.", en: "A 90s computer desktop: WordArt, a home-video feel and Floppy the assistant. Players show up as desktop icons." },
     avatars: ["💾", "📼", "📟", "🕹️", "👾", "📺", "☎️", "🎧", "🛹", "🦖", "🍕", "🧃", "💿", "🖥️", "🌈", "😎", "🤘", "🐬", "👽", "🍭"],
     answerMarks: ["▲", "●", "■", "★"],
     racer: "🛹",
     finish: "🌐",
+    reactions: REACTIONS,
     windowTitle: (screen) => DOS_NAMES[screen],
   },
   sweater: {
@@ -61,6 +69,8 @@ export const SKINS: Record<SkinId, Skin> = {
     answerMarks: ["❄", "♥", "✦", "♣"],
     racer: "🦌",
     finish: "🏠",
+    reactions: ["❄️", "🎄", "😂", "🔥", "👏", "😱"],
+    festive: true,
   },
 };
 
