@@ -6,8 +6,9 @@ import { useLocale } from "next-intl";
 import { usePartyT } from "@/lib/party/i18n";
 import { mockLive, PREVIEW_GAMES, PREVIEW_PHASES } from "@/lib/party/preview";
 import { SKIN_LIST, SKINS, type SkinId } from "@/lib/party/theme";
-import type { GameKind, Phase } from "@/lib/party/types";
+import type { GameKind, PartyPlayer, Phase } from "@/lib/party/types";
 import { TvView } from "@/components/party/TvView";
+import { PlayerScreen } from "../_components/PlayClient";
 import { PhoneView } from "@/components/party/PhoneView";
 import { ThemeRoot } from "@/components/party/ui";
 import { JoinForm } from "../_components/PlayClient";
@@ -33,6 +34,7 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
   const base = useMemo(() => (now ? mockLive({ skin, game, phase, lang, now, long: props.long, players: props.players }) : null), [skin, game, phase, lang, now, props.long, props.players]);
   // ?host=1: the TV as its owner sees it (kick buttons), kicking only in this tab
   const [kicked, setKicked] = useState<Set<string>>(new Set());
+  const [edited, setEdited] = useState<Partial<PartyPlayer> | null>(null);
   const [paused, setPaused] = useState(!!props.paused);
   const onResume = props.host ? async () => setPaused(false) : undefined;
   const live = useMemo(() => (base ? { ...base, event: paused && base.event ? { ...base.event, status: "paused" as const } : base.event, players: base.players.map((p) => ({ ...p, kicked: kicked.has(p.user_id) })) } : null), [base, kicked, paused]);
@@ -45,6 +47,11 @@ export function PreviewClient(props: { skin?: string; game?: string; phase?: str
 
   if (!live) return null;
   const ev = live.event!;
+  // ?view=me: the lobby phone with its "change name or picture" form; saving changes only this tab
+  if (props.view === "me") {
+    return <PlayerScreen live={edited ? { ...live, players: live.players.map((p) => (p.user_id === "u1" ? { ...p, ...edited } : p)) } : live} d={d} userId="u1" code={ev.code}
+      me={{ name: "Ona", avatarUrl: null }} preview save={async (x) => setEdited({ display_name: x.name, avatar_kind: x.kind, avatar: x.avatar })} />;
+  }
   const join = (
     <ThemeRoot theme={ev.theme}>
       <JoinForm preview code="NORIU" d={d} userId={null} me={{ name: "Ona", avatarUrl: null }} onJoined={() => {}}

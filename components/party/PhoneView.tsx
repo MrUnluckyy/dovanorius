@@ -13,7 +13,7 @@ import { PauseScreen } from "@/components/party/Nineties";
 import { Ambient, CountUp } from "@/components/party/Ambient";
 
 /** One player's phone for any skin. Pure: everything comes from `live` (real or a preview mock). */
-export function PhoneView({ live, d, userId, code, top, onResume }: { live: Live; d: T; userId: string; code: string; top?: React.ReactNode; onResume?: () => Promise<unknown> }) {
+export function PhoneView({ live, d, userId, code, top, onResume, onEditMe }: { live: Live; d: T; userId: string; code: string; top?: React.ReactNode; onResume?: () => Promise<unknown>; /** lobby only: change name or picture */ onEditMe?: () => void }) {
   const ev = live.event;
   if (!ev) return null;
   const skin = skinOf(ev.theme);
@@ -32,6 +32,7 @@ export function PhoneView({ live, d, userId, code, top, onResume }: { live: Live
       <div className="flex flex-col items-center gap-5">
         {me && <span className="pg-pop"><Avatar kind={me.avatar_kind} value={me.avatar} size={128} className="pg-idle" /></span>}
         <Fit max={44} min={22} className="pg-title w-full text-center">{me?.display_name}</Fit>
+        {onEditMe && <button type="button" className="pg-btn pg-btn-ghost px-5 py-2.5 text-base" onClick={onEditMe}>✏️ {d.editMe}</button>}
         <p className="text-lg">{d.waitingStart}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {live.players.filter((p) => !p.kicked && p.user_id !== userId).map((p) => (
